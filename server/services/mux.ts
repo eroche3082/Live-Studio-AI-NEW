@@ -36,7 +36,8 @@ export async function createLiveStream(name: string) {
       streamKey: liveStream.stream_key,
       playbackId: liveStream.playback_ids?.[0]?.id || null,
       status: liveStream.status,
-      rtmpUrl: `rtmps://global-live.mux.com/app/${liveStream.stream_key}`
+      // Mux ingest endpoint — stream key is provided separately so OBS "Custom" mode works correctly
+      rtmpUrl: 'rtmps://global-live.mux.com:443/app',
     };
   } catch (error) {
     log(`Error creating live stream: ${error}`, 'mux');

@@ -1384,14 +1384,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/rtmp/live-streams', (_req, res) =>
     res.status(501).json(notImplemented('RTMP live streams (use Mux instead)'))
   );
-  app.get('/api/rtmp/obs-instructions/:streamId', async (req, res) => {
-    // For OBS instructions we delegate to the real Mux stream (if present)
+  app.get('/api/rtmp/obs-instructions/:streamId', requireAuth, async (req, res) => {
+    // For OBS instructions we delegate to the real Mux stream (if present).
+    // SECURITY: only the stream owner may read ingest credentials.
     try {
       const streamId = parseInt(req.params.streamId);
+      if (!Number.isFinite(streamId)) {
+        return res.status(400).json({ message: 'Invalid stream id' });
+      }
       const stream = await storage.getStream(streamId);
-      if (!stream || !stream.rtmpUrl || !stream.streamKey) {
+      if (!stream) {
+        return res.status(404).json({ message: 'Stream not found' });
+      }
+      if (!requireResourceOwner(req, res, stream)) return;
+      if (!stream.rtmpUrl || !stream.streamKey) {
         return res.status(404).json({
-          message: 'Stream not found or has no Mux ingest configured. Create the stream with createMuxStream:true first.',
+          message: 'Stream has no Mux ingest configured. Create the stream with createMuxStream:true first.',
         });
       }
       return res.json({

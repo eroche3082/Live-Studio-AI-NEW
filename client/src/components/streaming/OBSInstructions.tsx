@@ -34,50 +34,57 @@ interface OBSSettings {
 
 export function OBSInstructions({ streamId, isActive = false }: OBSInstructionsProps) {
   const { toast } = useToast();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [obsSettings, setOBSSettings] = useState<OBSSettings>({
     rtmpUrl: '',
     streamKey: '',
     playbackUrl: '',
-    instructions: [],
-    activeStatus: false
+    instructions: getDefaultInstructions(),
+    activeStatus: false,
   });
-  
+
   const [selectedTab, setSelectedTab] = useState('config');
 
-  // Cargar configuración de OBS
+  // Cargar configuración de OBS sólo si tenemos un streamId real
   useEffect(() => {
-    if (streamId) {
+    if (streamId && Number.isFinite(streamId) && streamId > 0) {
       loadOBSSettings();
+    } else {
+      setLoadError('No active stream. Create a stream with Mux ingest first.');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamId]);
 
   const loadOBSSettings = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const response = await apiRequest('GET', `/api/rtmp/obs-instructions/${streamId}`);
       const data = await response.json();
-      
+
       setOBSSettings({
-        rtmpUrl: data.rtmpUrl || 'rtmp://streaming.livestudio.ai/live',
-        streamKey: data.streamKey || 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
-        playbackUrl: data.playbackUrl || 'https://viewer.livestudio.ai/stream/xxxxx',
-        instructions: data.instructions || getDefaultInstructions(),
-        activeStatus: data.isActive || false
+        rtmpUrl: data.rtmpUrl || '',
+        streamKey: data.streamKey || '',
+        playbackUrl: data.playbackUrl || '',
+        instructions: data.instructions?.length ? data.instructions : getDefaultInstructions(),
+        activeStatus: data.isActive || false,
       });
-      
-      setLoading(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error al cargar la configuración de OBS:', error);
+      setLoadError(
+        error?.message ||
+          'No se pudo cargar la configuración de ingest. Crea un stream con Mux primero (createMuxStream:true).'
+      );
       setOBSSettings({
-        rtmpUrl: 'rtmp://streaming.livestudio.ai/live',
-        streamKey: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
-        playbackUrl: 'https://viewer.livestudio.ai/stream/xxxxx',
+        rtmpUrl: '',
+        streamKey: '',
+        playbackUrl: '',
         instructions: getDefaultInstructions(),
-        activeStatus: false
+        activeStatus: false,
       });
-      
+    } finally {
       setLoading(false);
     }
   };
@@ -147,6 +154,13 @@ export function OBSInstructions({ streamId, isActive = false }: OBSInstructionsP
       </CardHeader>
       
       <CardContent>
+        {loadError && !loading && (
+          <Alert className="mb-4 bg-yellow-500/10 border-yellow-500/30">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>Sin credenciales de ingest</AlertTitle>
+            <AlertDescription>{loadError}</AlertDescription>
+          </Alert>
+        )}
         {loading ? (
           <div className="flex items-center justify-center h-32">
             <RefreshCw className="w-8 h-8 animate-spin text-primary" />
@@ -176,18 +190,19 @@ export function OBSInstructions({ streamId, isActive = false }: OBSInstructionsP
                     <h3 className="text-sm font-medium">URL RTMP</h3>
                     <div className="flex items-center justify-between">
                       <div className="px-3 py-2 bg-black/20 rounded-md text-sm font-mono w-full mr-2 break-all">
-                        {obsSettings.rtmpUrl}
+                        {obsSettings.rtmpUrl || '— no provisionado —'}
                       </div>
-                      <Button 
+                      <Button
                         size="icon"
                         variant="outline"
+                        disabled={!obsSettings.rtmpUrl}
                         onClick={() => copyToClipboard(obsSettings.rtmpUrl, "URL RTMP")}
                       >
                         <Copy className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
-                  
+
                   <div className="space-y-3">
                     <h3 className="text-sm font-medium flex items-center justify-between">
                       <span>Clave de Stream</span>
@@ -195,11 +210,12 @@ export function OBSInstructions({ streamId, isActive = false }: OBSInstructionsP
                     </h3>
                     <div className="flex items-center justify-between">
                       <div className="px-3 py-2 bg-black/20 rounded-md text-sm font-mono w-full mr-2 text-ellipsis overflow-hidden whitespace-nowrap">
-                        {obsSettings.streamKey}
+                        {obsSettings.streamKey || '— no provisionado —'}
                       </div>
-                      <Button 
+                      <Button
                         size="icon"
                         variant="outline"
+                        disabled={!obsSettings.streamKey}
                         onClick={() => copyToClipboard(obsSettings.streamKey, "Clave de Stream")}
                       >
                         <Copy className="h-4 w-4" />
@@ -227,11 +243,12 @@ export function OBSInstructions({ streamId, isActive = false }: OBSInstructionsP
                   <h3 className="text-sm font-medium mb-2">URL de Reproducción</h3>
                   <div className="flex items-center">
                     <div className="px-3 py-2 bg-black/20 rounded-md text-sm font-mono w-full mr-2 break-all">
-                      {obsSettings.playbackUrl}
+                      {obsSettings.playbackUrl || '— no provisionado —'}
                     </div>
-                    <Button 
+                    <Button
                       size="icon"
                       variant="outline"
+                      disabled={!obsSettings.playbackUrl}
                       onClick={() => copyToClipboard(obsSettings.playbackUrl, "URL de Reproducción")}
                     >
                       <Copy className="h-4 w-4" />

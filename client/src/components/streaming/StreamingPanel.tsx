@@ -71,8 +71,8 @@ export default function StreamingPanel({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("setup");
-  const [streamKey, setStreamKey] = useState("live_123456789");
-  const [rtmpUrl, setRtmpUrl] = useState("rtmp://streaming.livestudio.ai/live");
+  const [streamKey, setStreamKey] = useState("");
+  const [rtmpUrl, setRtmpUrl] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamId, setStreamId] = useState<number | null>(null);
 
@@ -100,28 +100,30 @@ export default function StreamingPanel({
     },
   });
 
-  // Create stream mutation
+  // Create stream mutation — backend provisions real Mux ingest when createMuxStream:true
   const createStreamMutation = useMutation({
-    mutationFn: (values: StreamFormValues) =>
-      apiRequest("POST", "/api/streams", {
+    mutationFn: async (values: StreamFormValues) => {
+      const response = await apiRequest("POST", "/api/streams", {
         ...values,
         userId,
         status: "scheduled",
-        streamKey,
-        rtmpUrl,
-      }),
-    onSuccess: (response) => {
-      const data = response.json();
+        createMuxStream: true,
+      });
+      return response.json();
+    },
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({
         queryKey: [`/api/streams/user/${userId}`],
       });
+      if (data?.rtmpUrl) setRtmpUrl(data.rtmpUrl);
+      if (data?.streamKey) setStreamKey(data.streamKey);
+      if (data?.id) setStreamId(data.id);
       toast({
         title: "Stream Created",
-        description: "Your stream has been set up and is ready to go live.",
+        description: data?.rtmpUrl
+          ? "Your Mux ingest is ready. Copy the RTMP URL and stream key into OBS."
+          : "Stream saved, but Mux is not configured yet. Add MUX_TOKEN_ID and MUX_TOKEN_SECRET to enable real ingest.",
       });
-      if (data && typeof data === 'object' && 'id' in data) {
-        setStreamId(data.id);
-      }
       setActiveTab("live");
     },
     onError: (error) => {
@@ -473,12 +475,13 @@ export default function StreamingPanel({
                             </Label>
                             <div className="flex items-center">
                               <code className="text-xs truncate block max-w-full bg-black/30 rounded px-2 py-1 mr-1 grow">
-                                {rtmpUrl}
+                                {rtmpUrl || "— set up stream to provision —"}
                               </code>
                               <Button
                                 size="icon"
                                 variant="ghost"
                                 className="h-6 w-6"
+                                disabled={!rtmpUrl}
                                 onClick={() =>
                                   copyToClipboard(rtmpUrl, "RTMP URL")
                                 }
@@ -493,12 +496,13 @@ export default function StreamingPanel({
                             </Label>
                             <div className="flex items-center">
                               <code className="text-xs truncate block max-w-full bg-black/30 rounded px-2 py-1 mr-1 grow">
-                                {streamKey}
+                                {streamKey || "— set up stream to provision —"}
                               </code>
                               <Button
                                 size="icon"
                                 variant="ghost"
                                 className="h-6 w-6"
+                                disabled={!streamKey}
                                 onClick={() =>
                                   copyToClipboard(streamKey, "Stream Key")
                                 }
@@ -910,12 +914,13 @@ export default function StreamingPanel({
                               </Label>
                               <div className="flex items-center">
                                 <code className="text-xs truncate block w-full bg-black/30 rounded px-2 py-1 mr-1">
-                                  {rtmpUrl}
+                                  {rtmpUrl || "— not provisioned —"}
                                 </code>
                                 <Button
                                   size="icon"
                                   variant="ghost"
                                   className="h-6 w-6 flex-shrink-0"
+                                  disabled={!rtmpUrl}
                                   onClick={() =>
                                     copyToClipboard(rtmpUrl, "RTMP URL")
                                   }
@@ -931,12 +936,13 @@ export default function StreamingPanel({
                               </Label>
                               <div className="flex items-center">
                                 <code className="text-xs truncate block w-full bg-black/30 rounded px-2 py-1 mr-1">
-                                  {streamKey}
+                                  {streamKey || "— not provisioned —"}
                                 </code>
                                 <Button
                                   size="icon"
                                   variant="ghost"
                                   className="h-6 w-6 flex-shrink-0"
+                                  disabled={!streamKey}
                                   onClick={() =>
                                     copyToClipboard(streamKey, "Stream Key")
                                   }
@@ -1003,9 +1009,9 @@ export default function StreamingPanel({
       </Card>
 
       <div className="mt-4">
-        <StreamingAdvancedOptions 
-          userId={userId} 
-          currentStreamId={streamId} 
+        <StreamingAdvancedOptions
+          userId={userId}
+          currentStreamId={streamId ?? undefined}
         />
       </div>
     </>
