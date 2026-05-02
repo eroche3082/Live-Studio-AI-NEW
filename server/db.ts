@@ -30,7 +30,6 @@ export async function runMigrations() {
         email TEXT NOT NULL UNIQUE,
         display_name TEXT,
         avatar_url TEXT,
-        firebase_uid TEXT UNIQUE,
         replit_id TEXT UNIQUE,
         created_at TIMESTAMP NOT NULL DEFAULT NOW(),
         membership TEXT NOT NULL DEFAULT 'creator_basic',
@@ -39,6 +38,7 @@ export async function runMigrations() {
         preferences JSONB NOT NULL DEFAULT '{}'
       );
       ALTER TABLE users ADD COLUMN IF NOT EXISTS replit_id TEXT UNIQUE;
+      ALTER TABLE users DROP COLUMN IF EXISTS firebase_uid;
     `);
     console.log('[db] Migrations complete');
   } catch (e) {

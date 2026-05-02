@@ -11,7 +11,6 @@ export interface IStorage {
   // User operations
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
-  getUserByFirebaseUid(uid: string): Promise<User | undefined>;
   getUserByReplitId(id: string): Promise<User | undefined>;
   getUserByStripeCustomerId(customerId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
@@ -84,16 +83,6 @@ export class MemStorage implements IStorage {
     this.currentStreamId = 1;
     this.currentClipId = 1;
     this.currentAnalyticsId = 1;
-    
-    // Add some initial data
-    this.createUser({
-      username: "demo",
-      password: "password",
-      email: "demo@livestudio.ai",
-      displayName: "Sarah Jones",
-      avatarUrl: "",
-      membership: "pro_streamer"
-    });
   }
 
   // User methods
@@ -104,12 +93,6 @@ export class MemStorage implements IStorage {
   async getUserByUsername(username: string): Promise<User | undefined> {
     return Array.from(this.users.values()).find(
       (user) => user.username === username,
-    );
-  }
-
-  async getUserByFirebaseUid(uid: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => (user as any).firebaseUid === uid,
     );
   }
 
@@ -134,7 +117,6 @@ export class MemStorage implements IStorage {
       password: insertUser.password,
       displayName: insertUser.displayName ?? null,
       avatarUrl: insertUser.avatarUrl ?? null,
-      firebaseUid: insertUser.firebaseUid ?? null,
       replitId: (insertUser as any).replitId ?? null,
       membership: insertUser.membership ?? "creator_basic",
       stripeCustomerId: null,

@@ -10,7 +10,6 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   displayName: text("display_name"),
   avatarUrl: text("avatar_url"),
-  firebaseUid: text("firebase_uid").unique(),
   replitId: text("replit_id").unique(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   membership: text("membership").default("creator_basic").notNull(), // creator_basic, pro_streamer, broadcast_empire

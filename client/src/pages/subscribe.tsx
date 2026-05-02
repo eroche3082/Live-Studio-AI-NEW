@@ -1,6 +1,7 @@
 import { useStripe, Elements, PaymentElement, useElements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { useEffect, useState } from 'react';
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
@@ -96,70 +97,46 @@ const SubscribeForm = () => {
   );
 };
 
-const PLAN_CATALOG: Record<string, { name: string; price: number; billingPeriod: string; features: string[] }> = {
-  basic: {
-    name: "Basic",
-    price: 9.99,
-    billingPeriod: "month",
-    features: ["3 AI avatars", "Up to a 4-hour daily stream", "Basic customization options", "720p streaming quality"],
-  },
-  pro: {
-    name: "Pro Streamer",
-    price: 29.99,
-    billingPeriod: "month",
-    features: [
-      "10 AI avatars",
-      "24/7 unlimited streaming",
-      "Advanced avatar customization",
-      "1080p streaming quality",
-      "Custom RTMP endpoints",
-      "Basic analytics",
-    ],
-  },
-  enterprise: {
-    name: "Enterprise",
-    price: 99.99,
-    billingPeriod: "month",
-    features: [
-      "Unlimited AI avatars",
-      "Multi-channel streaming",
-      "Premium avatar customization",
-      "4K streaming quality",
-      "API access",
-      "Advanced analytics",
-      "Priority support",
-    ],
-  },
-};
+type PlanCatalogEntry = { id: string; name: string; price: number; interval: string; features: string[] };
+type PlansResponse = { plans: PlanCatalogEntry[]; stripeConfigured: boolean };
 
 export default function Subscribe() {
   const [clientSecret, setClientSecret] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Read ?plan=basic|pro|enterprise from the URL
-  const planId = (() => {
-    if (typeof window === "undefined") return "pro";
-    const p = new URLSearchParams(window.location.search).get("plan");
-    return p && PLAN_CATALOG[p] ? p : "pro";
+  // Read ?plan=<canonical id> from the URL (creator_basic|pro_streamer|broadcast_empire)
+  const planIdFromUrl = (() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("plan");
   })();
-  const [planDetails] = useState(PLAN_CATALOG[planId]);
+
+  // Fetch plan catalog from the server (single source of truth)
+  const { data: plansData } = useQuery<PlansResponse>({
+    queryKey: ["/api/stripe/plans"],
+  });
+  const plans = plansData?.plans || [];
+  const planDetails = plans.find(p => p.id === planIdFromUrl)
+                   || plans.find(p => p.id === "pro_streamer")
+                   || plans[0];
+  const planId = planDetails?.id || "pro_streamer";
 
   useEffect(() => {
-    // Create subscription as soon as the page loads
+    // Wait until plans have loaded before creating the subscription
+    if (!plans.length) return;
     const fetchSubscription = async () => {
       try {
         setLoading(true);
         const response = await apiRequest("POST", "/api/get-or-create-subscription", {
           planId,
         });
-        
+
         const data = await response.json();
-        
+
         if (data.error) {
           throw new Error(data.error.message || "Failed to initialize subscription");
         }
-        
+
         setClientSecret(data.clientSecret);
       } catch (err) {
         console.error("Error creating subscription:", err);
@@ -170,7 +147,7 @@ export default function Subscribe() {
     };
 
     fetchSubscription();
-  }, []);
+  }, [plans.length, planId]);
 
   if (loading) {
     return (
@@ -206,6 +183,14 @@ export default function Subscribe() {
     );
   }
   
+  if (!planDetails) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <Spinner size="large" />
+      </div>
+    );
+  }
+
   // Make SURE to wrap the form in <Elements> which provides the stripe context.
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -220,7 +205,7 @@ export default function Subscribe() {
           <div className="bg-background/30 p-4 rounded-md space-y-3">
             <div className="flex justify-between">
               <span>{planDetails.name}</span>
-              <span>${planDetails.price.toFixed(2)}/{planDetails.billingPeriod}</span>
+              <span>${planDetails.price.toFixed(2)}/{planDetails.interval}</span>
             </div>
             <div className="flex justify-between text-muted-foreground">
               <span>Tax</span>
@@ -231,10 +216,10 @@ export default function Subscribe() {
               <span>${planDetails.price.toFixed(2)}</span>
             </div>
             <p className="text-xs text-muted-foreground text-center mt-2">
-              You will be charged ${planDetails.price.toFixed(2)} every {planDetails.billingPeriod}. Cancel anytime.
+              You will be charged ${planDetails.price.toFixed(2)} every {planDetails.interval}. Cancel anytime.
             </p>
           </div>
-          
+
           <div className="space-y-2">
             <h3 className="font-medium">Your subscription includes:</h3>
             <ul className="space-y-1">
@@ -246,7 +231,7 @@ export default function Subscribe() {
               ))}
             </ul>
           </div>
-          
+
           {clientSecret && (
             <Elements stripe={stripePromise} options={{ clientSecret }}>
               <SubscribeForm />

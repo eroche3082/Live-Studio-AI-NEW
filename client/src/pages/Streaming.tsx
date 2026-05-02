@@ -43,86 +43,79 @@ export default function Streaming() {
       }
     : undefined;
   
-  // Quick stats for the dashboard
+  // Quick stats — derived from real stream data
+  const streamArr = (streams as Stream[]) || [];
+  const totalSeconds = streamArr.reduce((sum, s) => sum + (s.duration || 0), 0);
+  const peakViewers = streamArr.reduce((max, s) => Math.max(max, s.viewCount || 0), 0);
+  const avgViewers = streamArr.length > 0
+    ? Math.round(streamArr.reduce((sum, s) => sum + (s.viewCount || 0), 0) / streamArr.length)
+    : 0;
+  const formatDuration = (sec: number) => {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    if (h > 0) return `${h}h ${m}m`;
+    return `${m}m`;
+  };
   const quickStats = [
     {
       name: "Total Streams",
-      value: streams?.length || 0,
+      value: streamArr.length,
       icon: <Cast className="h-5 w-5 text-primary" />,
     },
     {
       name: "Streaming Time",
-      value: "—",
+      value: totalSeconds > 0 ? formatDuration(totalSeconds) : "—",
       icon: <Clock className="h-5 w-5 text-secondary" />,
     },
     {
       name: "Peak Viewers",
-      value: "—",
+      value: peakViewers || "—",
       icon: <Activity className="h-5 w-5 text-accent" />,
     },
     {
-      name: "Avg. Engagement",
-      value: "—",
+      name: "Avg. Viewers",
+      value: avgViewers || "—",
       icon: <BarChart3 className="h-5 w-5 text-hero" />,
     },
   ];
-  
-  // Connected platforms for the streaming integrations
-  const connectedPlatforms = [
-    {
-      name: "YouTube",
-      connected: true,
-      icon: (
-        <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#FF0000]">
-          <Youtube className="h-4 w-4 text-white" />
-        </div>
-      ),
-    },
-    {
-      name: "TikTok",
-      connected: false,
-      icon: (
-        <div className="w-8 h-8 rounded-full flex items-center justify-center bg-black">
-          <svg 
-            xmlns="http://www.w3.org/2000/svg" 
-            className="h-4 w-4 text-white"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
-            <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
-          </svg>
-        </div>
-      ),
-    },
-    {
-      name: "Twitch",
-      connected: false,
-      icon: (
-        <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#6441A4]">
-          <svg 
-            xmlns="http://www.w3.org/2000/svg" 
-            className="h-4 w-4 text-white"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
-            <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
-          </svg>
-        </div>
-      ),
-    },
-    {
-      name: "Custom RTMP",
-      connected: true,
-      icon: (
-        <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#0047FF]">
-          <CastIcon className="h-4 w-4 text-white" />
-        </div>
-      ),
-    },
+
+  // Streaming integrations — direct API integrations are pending implementation.
+  // For now, all platforms are reachable via the Custom RTMP endpoint generated per stream.
+  const platformDefs = [
+    { name: "YouTube", icon: (
+      <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#FF0000]">
+        <Youtube className="h-4 w-4 text-white" />
+      </div>
+    )},
+    { name: "TikTok", icon: (
+      <div className="w-8 h-8 rounded-full flex items-center justify-center bg-black">
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-white" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+        </svg>
+      </div>
+    )},
+    { name: "Twitch", icon: (
+      <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#6441A4]">
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-white" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z" />
+        </svg>
+      </div>
+    )},
+    { name: "Custom RTMP", icon: (
+      <div className="w-8 h-8 rounded-full flex items-center justify-center bg-[#0047FF]">
+        <CastIcon className="h-4 w-4 text-white" />
+      </div>
+    )},
   ];
+  // Mark a platform as "in use" if any past stream listed it in its `platforms` array.
+  const usedPlatforms = new Set(streamArr.flatMap(s => s.platforms || []));
+  const connectedPlatforms = platformDefs.map(p => ({
+    ...p,
+    inUse: usedPlatforms.has(p.name) || (p.name === "Custom RTMP" && streamArr.some(s => !!s.rtmpUrl)),
+  }));
   
   // Recent streams
-  const recentStreams = streams?.slice(0, 5) || [];
+  const recentStreams = streamArr.slice(0, 5);
   
 
   return (
@@ -227,7 +220,7 @@ export default function Streaming() {
                         </div>
                         <div className="flex items-center">
                           <div className="text-sm text-right mr-4">
-                            <p className="font-medium">{stream.viewCount.toLocaleString()}</p>
+                            <p className="font-medium">{(stream.viewCount ?? 0).toLocaleString()}</p>
                             <p className="text-xs text-muted-foreground">viewers</p>
                           </div>
                           <Button variant="outline" size="sm" disabled>
@@ -287,18 +280,20 @@ export default function Streaming() {
                   {connectedPlatforms.map((platform, i) => (
                     <div
                       key={i}
-                      className="bg-background/50 rounded-lg p-4 flex items-center justify-between opacity-70"
+                      className={`bg-background/50 rounded-lg p-4 flex items-center justify-between ${platform.inUse ? '' : 'opacity-70'}`}
                     >
                       <div className="flex items-center">
                         {platform.icon}
                         <div className="ml-3">
                           <p className="font-medium">{platform.name}</p>
-                          <p className="text-xs text-muted-foreground">Coming soon</p>
+                          <p className="text-xs text-muted-foreground">
+                            {platform.inUse ? "Used in past streams" : "Reachable via Custom RTMP"}
+                          </p>
                         </div>
                       </div>
-                      <Button variant="outline" size="sm" disabled>
-                        Coming soon
-                      </Button>
+                      <span className={`text-xs px-2 py-1 rounded ${platform.inUse ? 'bg-green-500/20 text-green-400' : 'bg-muted text-muted-foreground'}`}>
+                        {platform.inUse ? "Active" : "Available"}
+                      </span>
                     </div>
                   ))}
                 </div>

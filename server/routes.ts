@@ -60,16 +60,114 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ===== Health check =====
   app.get('/api/health', async (_req, res) => {
-    const services = {
-      stripe: !!stripe,
-      database: !!process.env.DATABASE_URL,
-      replitAuth: !!process.env.REPL_ID,
-      googleCloud: !!(process.env.GOOGLE_CREDENTIALS_JSON || process.env.GOOGLE_APPLICATION_CREDENTIALS),
-      mux: !!(process.env.MUX_TOKEN_ID && process.env.MUX_TOKEN_SECRET),
-      elevenlabs: !!(process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_LABS_API_KEY),
-      did: !!process.env.DID_API_KEY,
-    };
-    res.json({ status: 'ok', uptime: process.uptime(), services });
+    let dbStatus: 'ok' | 'down' | 'not_configured' = 'not_configured';
+    if (process.env.DATABASE_URL || process.env.PGHOST) {
+      try {
+        const { pool } = await import('./db');
+        await pool.query('SELECT 1');
+        dbStatus = 'ok';
+      } catch {
+        dbStatus = 'down';
+      }
+    }
+    const services = [
+      { id: 'replitAuth', label: 'Replit Auth (OIDC)', ok: !!process.env.REPL_ID, required: true,
+        hint: !process.env.REPL_ID ? 'Falta variable REPL_ID' : undefined },
+      { id: 'session', label: 'Session secret', ok: !!process.env.SESSION_SECRET, required: true,
+        hint: !process.env.SESSION_SECRET ? 'Falta SESSION_SECRET' : undefined },
+      { id: 'database', label: 'PostgreSQL', ok: dbStatus === 'ok', required: true,
+        hint: dbStatus === 'down' ? 'Endpoint deshabilitado o inaccesible — usando MemStorage' :
+              dbStatus === 'not_configured' ? 'Falta DATABASE_URL/PG*' : undefined },
+      { id: 'stripe', label: 'Stripe (pagos)', ok: !!stripe, required: false,
+        hint: !stripe ? 'Falta STRIPE_SECRET_KEY' : undefined },
+      { id: 'stripeWebhook', label: 'Stripe Webhook', ok: !!process.env.STRIPE_WEBHOOK_SECRET, required: false,
+        hint: !process.env.STRIPE_WEBHOOK_SECRET ? 'Falta STRIPE_WEBHOOK_SECRET' : undefined },
+      { id: 'mux', label: 'Mux (streaming)', ok: !!(process.env.MUX_TOKEN_ID && process.env.MUX_TOKEN_SECRET), required: false,
+        hint: !(process.env.MUX_TOKEN_ID && process.env.MUX_TOKEN_SECRET) ? 'Faltan MUX_TOKEN_ID y MUX_TOKEN_SECRET' : undefined },
+      { id: 'elevenlabs', label: 'ElevenLabs (TTS)', ok: !!(process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_LABS_API_KEY), required: false,
+        hint: !(process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_LABS_API_KEY) ? 'Falta ELEVEN_LABS_API_KEY' : undefined },
+      { id: 'did', label: 'D-ID (avatares parlantes)', ok: !!process.env.DID_API_KEY, required: false,
+        hint: !process.env.DID_API_KEY ? 'Falta DID_API_KEY' : undefined },
+      { id: 'googleCloud', label: 'Google Cloud (AI)', ok: !!(process.env.GOOGLE_CREDENTIALS_JSON || process.env.GOOGLE_APPLICATION_CREDENTIALS), required: false,
+        hint: !(process.env.GOOGLE_CREDENTIALS_JSON || process.env.GOOGLE_APPLICATION_CREDENTIALS) ? 'Faltan credenciales Google' : undefined },
+    ];
+    const requiredOk = services.filter(s => s.required).every(s => s.ok);
+    const optionalOk = services.filter(s => !s.required).filter(s => s.ok).length;
+    const optionalTotal = services.filter(s => !s.required).length;
+    res.json({
+      status: requiredOk ? 'ok' : 'degraded',
+      uptime: process.uptime(),
+      services,
+      summary: {
+        requiredOk,
+        optionalConfigured: optionalOk,
+        optionalTotal,
+      },
+    });
+  });
+
+  // ===== Subscription plans (single source of truth) =====
+  // Returned by GET /api/stripe/plans. When Stripe is configured, the priceId fields
+  // map to live Stripe prices. When Stripe is not configured, the endpoint still
+  // returns the catalog so the UI can render plans (Subscribe buttons will fail
+  // gracefully until STRIPE_SECRET_KEY is set).
+  const SUBSCRIPTION_PLANS = [
+    {
+      id: 'creator_basic',
+      name: 'Creator Basic',
+      price: 9.99,
+      currency: 'usd',
+      interval: 'month',
+      stripePriceId: process.env.STRIPE_PRICE_CREATOR_BASIC || null,
+      recommended: false,
+      features: [
+        '3 AI avatars',
+        'Up to a 4-hour daily stream',
+        'Basic customization options',
+        '720p streaming quality',
+      ],
+    },
+    {
+      id: 'pro_streamer',
+      name: 'Pro Streamer',
+      price: 29.99,
+      currency: 'usd',
+      interval: 'month',
+      stripePriceId: process.env.STRIPE_PRICE_PRO_STREAMER || null,
+      recommended: true,
+      features: [
+        '10 AI avatars',
+        '24/7 unlimited streaming',
+        'Advanced avatar customization',
+        '1080p streaming quality',
+        'Custom RTMP endpoints',
+        'Basic analytics',
+      ],
+    },
+    {
+      id: 'broadcast_empire',
+      name: 'Broadcast Empire',
+      price: 99.99,
+      currency: 'usd',
+      interval: 'month',
+      stripePriceId: process.env.STRIPE_PRICE_BROADCAST_EMPIRE || null,
+      recommended: false,
+      features: [
+        'Unlimited AI avatars',
+        'Multi-channel streaming',
+        'Premium avatar customization',
+        '4K streaming quality',
+        'API access',
+        'Advanced analytics',
+        'Priority support',
+      ],
+    },
+  ];
+  app.get('/api/stripe/plans', (_req, res) => {
+    res.json({
+      plans: SUBSCRIPTION_PLANS,
+      stripeConfigured: !!stripe,
+    });
   });
 
   // ===== Auth middleware =====
@@ -80,6 +178,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     'POST /auth/login',
     'POST /stripe/webhook',
     'GET /health',
+    'GET /stripe/plans',
     'GET /auth/login',
     'GET /auth/callback',
     'GET /auth/logout',
@@ -515,7 +614,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (userId === null) return;
       const data = updateUserProfileSchema.parse(req.body);
       const updated = await storage.updateUserProfile(userId, data);
-      const { password, firebaseUid, replitId, stripeCustomerId, stripeSubscriptionId, ...safe } = updated as any;
+      const { password, replitId, stripeCustomerId, stripeSubscriptionId, ...safe } = updated as any;
       res.json(safe);
     } catch (err: any) {
       if (err instanceof z.ZodError) {
@@ -593,7 +692,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const destination = `users/${userId}/avatar-${Date.now()}.${safeExt}`;
           const publicUrl = await googleCloudService.uploadFile(bucketName, tmpFile, destination);
           const updated = await storage.updateUserProfile(userId, { avatarUrl: publicUrl });
-          const { password, firebaseUid, replitId, stripeCustomerId, stripeSubscriptionId, ...safe } = updated as any;
+          const { password, replitId, stripeCustomerId, stripeSubscriptionId, ...safe } = updated as any;
           return res.json({ ...safe, publicUrl });
         } finally {
           try { fs.unlinkSync(tmpFile); } catch {}
@@ -703,13 +802,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Stripe webhook — verifies signature using raw body and updates membership.
   // Uses STRIPE_WEBHOOK_SECRET. Mounts express.raw to preserve the original payload.
-  // Set the env vars STRIPE_PRICE_BASIC, STRIPE_PRICE_PRO, STRIPE_PRICE_ENTERPRISE
-  // to your real Stripe Price IDs for the mapping to work.
-  const PRICE_TO_MEMBERSHIP: Record<string, string> = {
-    [process.env.STRIPE_PRICE_BASIC || 'price_basic']: 'creator_basic',
-    [process.env.STRIPE_PRICE_PRO || 'price_pro']: 'pro_streamer',
-    [process.env.STRIPE_PRICE_ENTERPRISE || 'price_enterprise']: 'broadcast_empire',
-  };
+  // Built from SUBSCRIPTION_PLANS so plan IDs and env var names stay in sync with
+  // the /api/stripe/plans catalog.
+  const PRICE_TO_MEMBERSHIP: Record<string, string> = SUBSCRIPTION_PLANS.reduce(
+    (acc, plan) => {
+      if (plan.stripePriceId) acc[plan.stripePriceId] = plan.id;
+      return acc;
+    },
+    {} as Record<string, string>,
+  );
   app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
     if (!stripe) return res.status(503).send('Stripe not configured');
     const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -809,15 +910,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'User not found' });
       }
 
-      // Price IDs map to the different subscription plans
-      const priceIdMap: Record<string, string> = {
-        basic: 'price_basic', // These would be real Stripe price IDs in production
-        pro: 'price_pro',
-        enterprise: 'price_enterprise'
-      };
-
-      const planId = req.body.planId || 'pro';
-      const priceId = priceIdMap[planId] || 'price_pro';
+      // Resolve plan -> Stripe price ID using the canonical SUBSCRIPTION_PLANS catalog.
+      const planId: string = req.body.planId || 'pro_streamer';
+      const plan = SUBSCRIPTION_PLANS.find(p => p.id === planId)
+                || SUBSCRIPTION_PLANS.find(p => p.id === 'pro_streamer')!;
+      if (!plan.stripePriceId) {
+        return res.status(503).json({
+          message: `Stripe price ID for plan "${plan.id}" is not configured. Set STRIPE_PRICE_${plan.id.toUpperCase()} in the environment.`,
+        });
+      }
+      const priceId = plan.stripePriceId;
 
       // If user already has a subscription, return it
       if (user.stripeSubscriptionId) {

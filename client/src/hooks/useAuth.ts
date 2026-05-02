@@ -41,14 +41,6 @@ export function useCurrentUser() {
   };
 }
 
-export function useFirebaseUser() {
-  const { user, isLoading } = useCurrentUser();
-  return {
-    firebaseUser: user ? { uid: user.replitId || String(user.id), email: user.email } : null,
-    loading: isLoading,
-  };
-}
-
 export function useRequireAuth() {
   const [, navigate] = useLocation();
   const { user, isLoading } = useCurrentUser();
@@ -60,8 +52,4 @@ export function useRequireAuth() {
   }, [isLoading, user, navigate]);
 
   return { user, isLoading };
-}
-
-export async function getIdToken(): Promise<string | null> {
-  return null;
 }

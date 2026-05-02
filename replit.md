@@ -64,6 +64,16 @@ npm run start     # Run production build
 npm run db:push   # Push schema changes to DB
 ```
 
+## Recent Changes (2026-05-02)
+
+- **Phase 2 — Firebase removal**: Deleted `client/src/lib/firebase.ts`, removed all Firebase imports/refs from `useAuth`, schema, storage, and routes. Uninstalled `firebase` and `firebase-admin`. Migration drops legacy `firebase_uid` column.
+- **Phase 3 — Verification system rewritten with real data**: Deleted mock files (`mock-verification-reports.ts`, `verification-report.tsx`, `verification-reports-display.tsx`). Rewrote `/api/health` to ping the DB live and return per-service status (`{id, label, ok, required, hint}`). Rewrote `/verification` page to fetch and display real status, with auto-refresh every 30s.
+- **Phase 4-6 — Removed hardcoded data**:
+  - `Streaming.tsx`: Quick stats now derived from real stream data (total time, peak/avg viewers). Platform list shows `Active`/`Available` based on `stream.platforms` and `stream.rtmpUrl` instead of fake "connected" flags.
+  - `Monetization.tsx`: Plans now fetched from new `GET /api/stripe/plans` endpoint (single source of truth, plan IDs match `users.membership` enum). "Add Payment Method" button wired to `POST /api/stripe/portal`. Banner shown when Stripe is not configured.
+- **Public routes**: `GET /api/health` and `GET /api/stripe/plans` are public so the UI can render before login and during degraded mode.
+- **Stripe price configuration**: New optional env vars `STRIPE_PRICE_CREATOR_BASIC`, `STRIPE_PRICE_PRO_STREAMER`, `STRIPE_PRICE_BROADCAST_EMPIRE` map plan IDs to live Stripe price IDs.
+
 ## Known Issues / Notes
 
 - The Vite HMR WebSocket shows a console warning in Replit's proxied environment — this is cosmetic and doesn't affect the app

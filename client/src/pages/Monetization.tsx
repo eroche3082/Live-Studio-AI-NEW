@@ -5,26 +5,45 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { 
-  DollarSign, 
-  CreditCard, 
-  TrendingUp, 
-  Users, 
-  Gift, 
+import {
+  DollarSign,
+  CreditCard,
+  TrendingUp,
+  Users,
+  Gift,
   ArrowUpRight,
-  Settings,
   BarChart3,
   Calendar,
-  CheckCircle2
+  CheckCircle2,
+  Loader2,
 } from "lucide-react";
 import { useLocation } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useCurrentUser } from "@/hooks/useAuth";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+type SubscriptionPlan = {
+  id: string;
+  name: string;
+  price: number;
+  currency: string;
+  interval: string;
+  stripePriceId: string | null;
+  recommended: boolean;
+  features: string[];
+};
+
+type PlansResponse = {
+  plans: SubscriptionPlan[];
+  stripeConfigured: boolean;
+};
 
 export default function Monetization() {
   const [, navigate] = useLocation();
   const { user } = useCurrentUser();
-  const userId = user?.id ?? 0;
-  const membership = user?.membership || "free_tier";
+  const { toast } = useToast();
+  const membership = user?.membership || "creator_basic";
   const layoutUser = user
     ? {
         displayName: user.displayName || user.username,
@@ -33,55 +52,34 @@ export default function Monetization() {
       }
     : undefined;
 
-  const subscriptionPlans = [
-    {
-      id: "basic",
-      name: "Basic",
-      price: 9.99,
-      features: [
-        "3 AI avatars",
-        "Up to a 4-hour daily stream",
-        "Basic customization options",
-        "720p streaming quality"
-      ],
-      recommended: false
+  const { data: plansData, isLoading: plansLoading } = useQuery<PlansResponse>({
+    queryKey: ["/api/stripe/plans"],
+  });
+  const subscriptionPlans = plansData?.plans || [];
+  const stripeConfigured = plansData?.stripeConfigured ?? false;
+
+  const portalMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/stripe/portal", {});
+      return res.json();
     },
-    {
-      id: "pro",
-      name: "Pro Streamer",
-      price: 29.99,
-      features: [
-        "10 AI avatars",
-        "24/7 unlimited streaming",
-        "Advanced avatar customization",
-        "1080p streaming quality",
-        "Custom RTMP endpoints",
-        "Basic analytics"
-      ],
-      recommended: true
+    onSuccess: (data: any) => {
+      if (data?.url) window.location.href = data.url;
     },
-    {
-      id: "enterprise",
-      name: "Enterprise",
-      price: 99.99,
-      features: [
-        "Unlimited AI avatars",
-        "Multi-channel streaming",
-        "Premium avatar customization",
-        "4K streaming quality",
-        "API access",
-        "Advanced analytics",
-        "Priority support"
-      ],
-      recommended: false
-    }
-  ];
-  
-  // Handle subscription — let /subscribe own the Stripe initialization,
-  // we just hand it the chosen plan via query string.
+    onError: (err: any) => {
+      toast({
+        title: "No se pudo abrir el portal de Stripe",
+        description: err?.message || "Verifica que Stripe esté configurado en el servidor.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSubscribe = (planId: string) => {
     navigate(`/subscribe?plan=${encodeURIComponent(planId)}`);
   };
+
+  const isFreeOrBasic = membership === "free_tier" || membership === "creator_basic";
   
   return (
     <MainLayout user={layoutUser}>
@@ -118,6 +116,20 @@ export default function Monetization() {
           
           {/* Subscription Plans Tab */}
           <TabsContent value="plans" className="space-y-6">
+            {!stripeConfigured && !plansLoading && (
+              <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4 text-sm">
+                <p className="font-medium text-yellow-500">Stripe no configurado</p>
+                <p className="text-muted-foreground mt-1">
+                  Los planes se muestran como referencia. Para procesar pagos reales, configura
+                  STRIPE_SECRET_KEY y los IDs de precio en las variables de entorno.
+                </p>
+              </div>
+            )}
+            {plansLoading ? (
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Loader2 className="w-4 h-4 animate-spin" /> Cargando planes...
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {subscriptionPlans.map((plan) => (
                 <Card 
@@ -149,18 +161,20 @@ export default function Monetization() {
                     </ul>
                   </CardContent>
                   <CardFooter>
-                    <Button 
+                    <Button
                       className={plan.recommended ? "hero-gradient w-full" : "w-full"}
                       variant={plan.recommended ? "default" : "outline"}
                       onClick={() => handleSubscribe(plan.id)}
+                      disabled={membership === plan.id}
                     >
-                      {membership === "free_tier" ? "Subscribe" : "Change Plan"}
+                      {membership === plan.id ? "Current Plan" : isFreeOrBasic ? "Subscribe" : "Change Plan"}
                     </Button>
                   </CardFooter>
                 </Card>
               ))}
             </div>
-            
+            )}
+
             <Card>
               <CardHeader>
                 <CardTitle>Current Subscription</CardTitle>
@@ -193,12 +207,21 @@ export default function Monetization() {
                     <div>
                       <p className="font-medium">Payment Method</p>
                       <p className="text-sm text-muted-foreground">
-                        Managed via Stripe customer portal (próximamente).
+                        Manage your card and billing details in the Stripe customer portal.
                       </p>
                     </div>
-                    <Button variant="outline" size="sm" disabled>
-                      <CreditCard className="h-4 w-4 mr-2" />
-                      {membership === "free_tier" ? "Add Payment Method" : "Update"}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => portalMutation.mutate()}
+                      disabled={portalMutation.isPending || !stripeConfigured}
+                    >
+                      {portalMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      ) : (
+                        <CreditCard className="h-4 w-4 mr-2" />
+                      )}
+                      {isFreeOrBasic ? "Add Payment Method" : "Manage Billing"}
                     </Button>
                   </div>
                 </div>
@@ -273,7 +296,7 @@ export default function Monetization() {
                     <p className="text-muted-foreground mb-4 max-w-md mx-auto">
                       Enable the Pro plan or higher to view detailed revenue analytics
                     </p>
-                    {membership === "free_tier" && (
+                    {isFreeOrBasic && (
                       <Button
                         className="hero-gradient"
                         onClick={() => handleSubscribe("pro_streamer")}
@@ -397,7 +420,7 @@ export default function Monetization() {
                     <p className="text-muted-foreground mb-4 max-w-md mx-auto">
                       Enable the Pro plan or higher to view detailed audience analytics
                     </p>
-                    {membership === "free_tier" && (
+                    {isFreeOrBasic && (
                       <Button
                         className="hero-gradient"
                         onClick={() => handleSubscribe("pro_streamer")}

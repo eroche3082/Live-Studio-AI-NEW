@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
-import { VerificationReport } from '@/components/ui/verification-report';
 
 // Definición de interfaces
 export interface Message {
@@ -231,28 +230,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ onClose }) => {
                         : 'bg-secondary text-secondary-foreground'
                     }`}
                   >
-                    {/* Verificar si el mensaje contiene un reporte de verificación */}
-                    {message.sender === 'assistant' && 
-                     (message.text.includes('PHASE 1 – CHAT INTERFACE & FUNCTIONALITY VERIFICATION') || 
-                      message.text.includes('PHASE 1 – IDENTITY & CHAT PRESENCE') ||
-                      message.text.includes('AGENT STATUS REPORT') ||
-                      message.text.includes('FULL VERIFICATION REPORT') ||
-                      message.text.includes('PHASE 2: FULL SIDE PANEL') ||
-                      message.text.includes('MEGAPROMPT – PHASE 2')) ? (
-                      <div className="verification-report-container">
-                        {message.text.includes('AGENT STATUS REPORT') ? (
-                          <VerificationReport report={message.text} type="setup" />
-                        ) : message.text.includes('PHASE 1 – CHAT INTERFACE') || message.text.includes('PHASE 1 – IDENTITY') ? (
-                          <VerificationReport report={message.text} type="chat" />
-                        ) : message.text.includes('PHASE 2') || message.text.includes('MEGAPROMPT – PHASE 2') ? (
-                          <VerificationReport report={message.text} type="phase2" />
-                        ) : (
-                          <VerificationReport report={message.text} type="full" />
-                        )}
-                      </div>
-                    ) : (
-                      <p className="text-sm">{message.text}</p>
-                    )}
+                    <p className="text-sm whitespace-pre-wrap">{message.text}</p>
                     
                     {/* Renderizar botones si están presentes */}
                     {message.type === 'buttons' && message.buttons && message.buttons.length > 0 && (
