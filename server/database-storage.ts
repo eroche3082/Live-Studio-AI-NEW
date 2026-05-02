@@ -26,6 +26,11 @@ export class DatabaseStorage implements IStorage {
     return result.length > 0 ? result[0] : undefined;
   }
 
+  async getUserByReplitId(id: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.replitId, id));
+    return result.length > 0 ? result[0] : undefined;
+  }
+
   async getUserByStripeCustomerId(customerId: string): Promise<User | undefined> {
     const result = await db.select().from(users).where(eq(users.stripeCustomerId, customerId));
     return result.length > 0 ? result[0] : undefined;

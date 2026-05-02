@@ -1,8 +1,14 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { setupAuth, getSession } from "./replitAuth";
+import { runMigrations } from "./db";
 
 const app = express();
+
+// Session must come before routes
+app.use(getSession());
+
 // Stripe webhooks need the raw body for signature verification, so skip JSON parsing for that route.
 app.use((req, res, next) => {
   if (req.path === '/api/stripe/webhook') return next();
@@ -41,16 +47,19 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Run DB migrations
+  await runMigrations();
+
+  // Set up Replit Auth routes (login, callback, logout, user)
+  await setupAuth(app);
+
   const server = await registerRoutes(app);
 
   // Centralized error handler: log full error server-side, return safe payload.
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const isClientError = status >= 400 && status < 500;
-    // Always log internally for debugging.
     console.error(`[${req.method} ${req.path}]`, err);
-    // Only echo the message to the client for explicit client errors (4xx).
-    // For 5xx, hide internals to avoid leaking secrets/stack info.
     const message = isClientError
       ? err.message || "Bad Request"
       : "Internal Server Error";
@@ -67,8 +76,6 @@ app.use((req, res, next) => {
   }
 
   // ALWAYS serve the app on port 5000
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
   const port = 5000;
   server.listen({
     port,

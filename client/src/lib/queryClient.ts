@@ -1,5 +1,4 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
-import { getIdToken } from "@/hooks/useAuth";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -8,19 +7,14 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
-async function buildHeaders(extra?: HeadersInit): Promise<Headers> {
-  const headers = new Headers(extra);
-  const token = await getIdToken();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  return headers;
-}
-
 export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const headers = await buildHeaders(data ? { "Content-Type": "application/json" } : undefined);
+  const headers: Record<string, string> = {};
+  if (data) headers["Content-Type"] = "application/json";
+
   const res = await fetch(url, {
     method,
     headers,
@@ -41,9 +35,7 @@ export const getQueryFn: <T>(options: {
     const url = Array.isArray(queryKey)
       ? queryKey.filter((p) => p !== undefined && p !== null).join("/")
       : (queryKey as string);
-    const headers = await buildHeaders();
     const res = await fetch(url, {
-      headers,
       credentials: "include",
     });
 

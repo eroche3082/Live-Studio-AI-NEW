@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
-import { useFirebaseUser } from '@/hooks/useAuth';
+import { useCurrentUser } from '@/hooks/useAuth';
 import { OnboardingTooltip } from './OnboardingTooltip';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -112,12 +112,12 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>({});
   const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
   const [location, navigate] = useLocation();
-  const { firebaseUser, loading: authLoading } = useFirebaseUser();
+  const { user, isLoading: authLoading } = useCurrentUser();
 
   // Only show the onboarding once the user is signed in and not on /auth.
   useEffect(() => {
     if (authLoading) return;
-    if (!firebaseUser) {
+    if (!user) {
       setShowWelcomeDialog(false);
       setIsActive(false);
       return;
@@ -127,7 +127,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     if (!hasSeenOnboarding) {
       setShowWelcomeDialog(true);
     }
-  }, [authLoading, firebaseUser, location]);
+  }, [authLoading, user, location]);
 
   // Navegar a la ruta requerida para el paso actual si es necesario
   useEffect(() => {

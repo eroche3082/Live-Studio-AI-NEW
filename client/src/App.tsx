@@ -12,24 +12,24 @@ import Monetization from "@/pages/Monetization";
 import Settings from "@/pages/Settings";
 import Auth from "@/pages/Auth";
 import { useEffect, lazy, Suspense } from "react";
-import { useFirebaseUser } from "@/hooks/useAuth";
+import { useCurrentUser } from "@/hooks/useAuth";
 import { OnboardingWrapper } from "@/components/onboarding/OnboardingWizard";
 import { OnboardingButton } from "@/components/onboarding/OnboardingButton";
 
 function Protected({ children }: { children: React.ReactNode }) {
   const [, navigate] = useLocation();
-  const { firebaseUser, loading } = useFirebaseUser();
+  const { user, isLoading } = useCurrentUser();
   useEffect(() => {
-    if (!loading && !firebaseUser) navigate("/auth");
-  }, [loading, firebaseUser, navigate]);
-  if (loading) {
+    if (!isLoading && !user) navigate("/auth");
+  }, [isLoading, user, navigate]);
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-muted-foreground">
         Loading...
       </div>
     );
   }
-  if (!firebaseUser) return null;
+  if (!user) return null;
   return <>{children}</>;
 }
 

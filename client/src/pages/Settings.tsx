@@ -5,12 +5,7 @@ import { useCurrentUser } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatMembership } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import {
-  changeUserPassword,
-  updateDisplayName,
-  deleteCurrentUser,
-  logoutUser,
-} from "@/lib/firebase";
+
 import { useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -112,12 +107,10 @@ export default function Settings() {
       setUploadingAvatar(true);
       const fd = new FormData();
       fd.append('file', file);
-      const { getIdToken } = await import('@/hooks/useAuth');
-      const token = await getIdToken();
       const res = await fetch(`/api/users/${userId}/avatar`, {
         method: 'POST',
         body: fd,
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        credentials: 'include',
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -186,11 +179,6 @@ export default function Settings() {
       return res.json();
     },
     onSuccess: async () => {
-      try {
-        await updateDisplayName(profileForm.displayName);
-      } catch {
-        // Firebase profile update is best-effort.
-      }
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       toast({ title: "Profile updated", description: "Your changes have been saved." });
     },
@@ -210,28 +198,10 @@ export default function Settings() {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passwordForm.newPassword.length < 8) {
-      toast({ variant: "destructive", title: "Password too short", description: "Use at least 8 characters." });
-      return;
-    }
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      toast({ variant: "destructive", title: "Passwords don't match" });
-      return;
-    }
-    try {
-      setSavingPassword(true);
-      await changeUserPassword(passwordForm.currentPassword, passwordForm.newPassword);
-      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
-      toast({ title: "Password updated" });
-    } catch (err: any) {
-      toast({
-        variant: "destructive",
-        title: "Could not update password",
-        description: err?.message || "Check your current password and try again.",
-      });
-    } finally {
-      setSavingPassword(false);
-    }
+    toast({
+      title: "Password management",
+      description: "Password changes are managed through your Replit account settings.",
+    });
   };
 
   const handleSaveNotifications = (e: React.FormEvent) => {
@@ -248,33 +218,9 @@ export default function Settings() {
     if (!window.confirm("This will permanently delete your account. Continue?")) return;
     try {
       setDeleting(true);
-      try {
-        await deleteCurrentUser();
-      } catch (firebaseErr: any) {
-        const code = firebaseErr?.code || "";
-        if (code === "auth/requires-recent-login") {
-          toast({
-            variant: "destructive",
-            title: "Please sign in again",
-            description: "For security, log out and sign back in before deleting your account.",
-          });
-        } else {
-          toast({
-            variant: "destructive",
-            title: "Could not delete account",
-            description: firebaseErr?.message || "Please try again.",
-          });
-        }
-        return;
-      }
-      try {
-        await apiRequest("DELETE", `/api/users/${userId}`);
-      } catch {
-        /* Firebase already deleted; backend cleanup will be handled on next admin run */
-      }
-      try { await logoutUser(); } catch { /* ignore */ }
+      await apiRequest("DELETE", `/api/users/${userId}`);
       queryClient.clear();
-      navigate("/auth");
+      window.location.href = "/api/auth/logout";
     } catch (err: any) {
       toast({
         variant: "destructive",

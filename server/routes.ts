@@ -63,7 +63,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const services = {
       stripe: !!stripe,
       database: !!process.env.DATABASE_URL,
-      firebaseAdmin: !!process.env.FIREBASE_ADMIN_CREDENTIALS_JSON,
+      replitAuth: !!process.env.REPL_ID,
       googleCloud: !!(process.env.GOOGLE_CREDENTIALS_JSON || process.env.GOOGLE_APPLICATION_CREDENTIALS),
       mux: !!(process.env.MUX_TOKEN_ID && process.env.MUX_TOKEN_SECRET),
       elevenlabs: !!process.env.ELEVENLABS_API_KEY,
@@ -73,13 +73,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ===== Auth middleware =====
-  // Public endpoints: register/login (legacy), Stripe webhook, chat suggestion
-  // Everything else under /api/* requires a valid Firebase ID token.
+  // Public endpoints: Stripe webhook, health check, auth routes
+  // Everything else under /api/* requires a valid session.
   const PUBLIC_ROUTES = new Set([
     'POST /auth/register',
     'POST /auth/login',
     'POST /stripe/webhook',
     'GET /health',
+    'GET /auth/login',
+    'GET /auth/callback',
+    'GET /auth/logout',
+    'GET /auth/user',
   ]);
   app.use('/api', (req, res, next) => {
     const key = `${req.method} ${req.path}`;
@@ -511,7 +515,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (userId === null) return;
       const data = updateUserProfileSchema.parse(req.body);
       const updated = await storage.updateUserProfile(userId, data);
-      const { password, firebaseUid, stripeCustomerId, stripeSubscriptionId, ...safe } = updated as any;
+      const { password, firebaseUid, replitId, stripeCustomerId, stripeSubscriptionId, ...safe } = updated as any;
       res.json(safe);
     } catch (err: any) {
       if (err instanceof z.ZodError) {
@@ -589,7 +593,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const destination = `users/${userId}/avatar-${Date.now()}.${safeExt}`;
           const publicUrl = await googleCloudService.uploadFile(bucketName, tmpFile, destination);
           const updated = await storage.updateUserProfile(userId, { avatarUrl: publicUrl });
-          const { password, firebaseUid, stripeCustomerId, stripeSubscriptionId, ...safe } = updated as any;
+          const { password, firebaseUid, replitId, stripeCustomerId, stripeSubscriptionId, ...safe } = updated as any;
           return res.json({ ...safe, publicUrl });
         } finally {
           try { fs.unlinkSync(tmpFile); } catch {}

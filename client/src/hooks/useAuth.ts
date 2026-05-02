@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { onAuthStateChange, auth, isFirebaseConfigured } from "@/lib/firebase";
-import type { User as FirebaseUser } from "firebase/auth";
+import { useLocation } from "wouter";
 
 export interface AppUser {
   id: number;
@@ -12,7 +11,7 @@ export interface AppUser {
   membership: string;
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
-  firebaseUid: string | null;
+  replitId: string | null;
   preferences?: {
     privacy?: {
       publicProfile?: boolean;
@@ -28,47 +27,41 @@ export interface AppUser {
   };
 }
 
-export function useFirebaseUser() {
-  const [user, setUser] = useState<FirebaseUser | null>(null);
-  const [loading, setLoading] = useState(isFirebaseConfigured);
-
-  useEffect(() => {
-    if (!isFirebaseConfigured) {
-      setLoading(false);
-      return;
-    }
-    const unsub = onAuthStateChange((u) => {
-      setUser(u);
-      setLoading(false);
-    });
-    return () => unsub();
-  }, []);
-
-  return { firebaseUser: user, loading };
-}
-
 export function useCurrentUser() {
-  const { firebaseUser, loading: fbLoading } = useFirebaseUser();
-  const query = useQuery<AppUser>({
+  const query = useQuery<AppUser | null>({
     queryKey: ["/api/auth/me"],
-    enabled: !!firebaseUser,
     retry: false,
+    staleTime: 30_000,
   });
+
   return {
-    user: query.data,
-    isLoading: fbLoading || query.isLoading,
-    isAuthenticated: !!firebaseUser && !!query.data,
-    firebaseUser,
+    user: query.data ?? null,
+    isLoading: query.isLoading,
+    isAuthenticated: !!query.data,
   };
 }
 
+export function useFirebaseUser() {
+  const { user, isLoading } = useCurrentUser();
+  return {
+    firebaseUser: user ? { uid: user.replitId || String(user.id), email: user.email } : null,
+    loading: isLoading,
+  };
+}
+
+export function useRequireAuth() {
+  const [, navigate] = useLocation();
+  const { user, isLoading } = useCurrentUser();
+
+  useEffect(() => {
+    if (!isLoading && !user) {
+      navigate("/auth");
+    }
+  }, [isLoading, user, navigate]);
+
+  return { user, isLoading };
+}
+
 export async function getIdToken(): Promise<string | null> {
-  if (!isFirebaseConfigured) return null;
-  const u = auth.currentUser;
-  if (!u) return null;
-  try {
-    return await u.getIdToken();
-  } catch {
-    return null;
-  }
+  return null;
 }

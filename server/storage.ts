@@ -12,6 +12,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByFirebaseUid(uid: string): Promise<User | undefined>;
+  getUserByReplitId(id: string): Promise<User | undefined>;
   getUserByStripeCustomerId(customerId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateStripeCustomerId(userId: number, customerId: string): Promise<User>;
@@ -112,6 +113,12 @@ export class MemStorage implements IStorage {
     );
   }
 
+  async getUserByReplitId(id: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => (user as any).replitId === id,
+    );
+  }
+
   async getUserByStripeCustomerId(customerId: string): Promise<User | undefined> {
     return Array.from(this.users.values()).find(
       (user) => user.stripeCustomerId === customerId,
@@ -128,6 +135,7 @@ export class MemStorage implements IStorage {
       displayName: insertUser.displayName ?? null,
       avatarUrl: insertUser.avatarUrl ?? null,
       firebaseUid: insertUser.firebaseUid ?? null,
+      replitId: (insertUser as any).replitId ?? null,
       membership: insertUser.membership ?? "creator_basic",
       stripeCustomerId: null,
       stripeSubscriptionId: null,
