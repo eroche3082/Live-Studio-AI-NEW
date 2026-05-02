@@ -40,11 +40,12 @@ export default function Home() {
   });
   
   // Fetch active stream if any
-  const { data: activeStream } = useQuery({
+  const { data: activeStream } = useQuery<any>({
     queryKey: userId ? [`/api/streams/user/${userId}/active`] : ['no-active-stream'],
-    enabled: !!userId
+    enabled: !!userId,
+    refetchInterval: 15_000,
   });
-  
+
   // Set current stream if there's an active one
   useEffect(() => {
     if (activeStream && activeStream.id) {
@@ -84,11 +85,12 @@ export default function Home() {
         {/* Stream Preview & Stats */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
-            <StreamPreview 
-              streamId={currentStream} 
-              isLive={!!currentStream} 
-              viewCount={0}
-              commentCount={0}
+            <StreamPreview
+              streamId={currentStream}
+              title={activeStream?.title}
+              isLive={!!currentStream}
+              viewCount={activeStream?.viewCount ?? 0}
+              commentCount={activeStream?.commentCount ?? 0}
               onEndStream={() => setCurrentStream(undefined)}
             />
           </div>

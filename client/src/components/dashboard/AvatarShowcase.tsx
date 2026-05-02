@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'wouter';
-import { PlusCircle, Edit, Play } from 'lucide-react';
+import { PlusCircle, Edit, Play, UserCircle } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -166,6 +166,3 @@ export default function AvatarShowcase({ userId, limit = 4 }: AvatarShowcaseProp
     </div>
   );
 }
-
-// Add missing import
-import { UserCircle } from 'lucide-react';

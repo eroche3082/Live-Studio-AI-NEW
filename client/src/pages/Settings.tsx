@@ -14,20 +14,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { 
-  User, 
-  Shield, 
-  Bell, 
-  CreditCard, 
-  LogOut, 
-  Lock, 
-  KeyRound,
+import {
+  User,
+  Shield,
+  Bell,
+  CreditCard,
   Mail,
   BellRing,
   AtSign,
   Volume2,
-  Eye,
-  AlertTriangle
+  AlertTriangle,
 } from "lucide-react";
 
 export default function Settings() {
@@ -50,12 +46,6 @@ export default function Settings() {
     username: user?.username || "",
     email: user?.email || "",
   });
-  const [passwordForm, setPasswordForm] = useState({
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-  const [savingPassword, setSavingPassword] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [openingPortal, setOpeningPortal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -194,23 +184,6 @@ export default function Settings() {
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     saveProfileMutation.mutate(profileForm);
-  };
-
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    toast({
-      title: "Password management",
-      description: "Password changes are managed through your Replit account settings.",
-    });
-  };
-
-  const handleSaveNotifications = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Notification preferences are not persisted yet — surface that clearly.
-    toast({
-      title: "Preferences saved locally",
-      description: "Server-side notification preferences are coming soon.",
-    });
   };
 
   const handleDeleteAccount = async () => {
@@ -466,123 +439,24 @@ export default function Settings() {
           <TabsContent value="security" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Change Password</CardTitle>
+                <CardTitle>Sign-in & Password</CardTitle>
                 <CardDescription>
-                  Update your password to keep your account secure
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleChangePassword} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="currentPassword">Current Password</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="currentPassword"
-                        type="password"
-                        className="pl-10"
-                        placeholder="••••••••"
-                        value={passwordForm.currentPassword}
-                        onChange={(e) => setPasswordForm((p) => ({ ...p, currentPassword: e.target.value }))}
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="newPassword">New Password</Label>
-                    <div className="relative">
-                      <KeyRound className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="newPassword"
-                        type="password"
-                        className="pl-10"
-                        placeholder="••••••••"
-                        value={passwordForm.newPassword}
-                        onChange={(e) => setPasswordForm((p) => ({ ...p, newPassword: e.target.value }))}
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                    <div className="relative">
-                      <KeyRound className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="confirmPassword"
-                        type="password"
-                        className="pl-10"
-                        placeholder="••••••••"
-                        value={passwordForm.confirmPassword}
-                        onChange={(e) => setPasswordForm((p) => ({ ...p, confirmPassword: e.target.value }))}
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="pt-4">
-                    <Button type="submit" className="hero-gradient" disabled={savingPassword}>
-                      {savingPassword ? "Updating..." : "Update Password"}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle>Two-Factor Authentication</CardTitle>
-                <CardDescription>
-                  Add an extra layer of security to your account
+                  Authentication is handled by your Replit account
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label className="text-base">Enable 2FA</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Require a verification code when signing in
-                      </p>
-                    </div>
-                    <Switch disabled />
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">Próximamente.</p>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="hidden">
-              <CardHeader>
-                <CardTitle>Sessions</CardTitle>
-                <CardDescription>
-                  Manage your active sessions and devices
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center p-3 bg-background/50 rounded-lg">
-                    <div>
-                      <p className="font-medium">Current Session</p>
-                      <p className="text-sm text-muted-foreground">
-                        Browser: Chrome on macOS • IP: 192.168.1.xxx
-                      </p>
-                    </div>
-                    <div className="text-sm text-green-500 font-medium">
-                      Active Now
-                    </div>
-                  </div>
-                  
-                  <div className="flex justify-between items-center p-3 bg-background/50 rounded-lg">
-                    <div>
-                      <p className="font-medium">Mobile App</p>
-                      <p className="text-sm text-muted-foreground">
-                        iPhone 13 • Last active: 2 days ago
-                      </p>
-                    </div>
-                    <Button variant="outline" size="sm" disabled>
-                      <LogOut className="h-4 w-4 mr-2" />
-                      Log Out
-                    </Button>
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    To change your password, enable two-factor authentication, or manage active
+                    sessions, open your Replit account settings. Live Studio AI signs you in via
+                    Replit and does not store a separate password.
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => window.open("https://replit.com/account", "_blank", "noopener")}
+                  >
+                    Open Replit Account Settings
+                  </Button>
                 </div>
               </CardContent>
             </Card>

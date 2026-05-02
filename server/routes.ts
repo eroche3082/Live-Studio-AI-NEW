@@ -862,39 +862,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stripe payment routes
-  app.post('/api/create-payment-intent', async (req, res) => {
-    try {
-      if (!stripe) {
-        return res.status(500).json({ 
-          message: 'Stripe is not configured. Please add the STRIPE_SECRET_KEY environment variable.' 
-        });
-      }
-
-      const { amount } = req.body;
-      
-      if (!amount || amount <= 0) {
-        return res.status(400).json({ message: 'Invalid amount' });
-      }
-
-      const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(amount * 100), // Convert to cents
-        currency: "usd",
-        // Add metadata if needed
-        metadata: {
-          product: "Live Studio AI One-Time Payment"
-        }
-      });
-
-      res.json({ clientSecret: paymentIntent.client_secret });
-    } catch (error: any) {
-      console.error('Error creating payment intent:', error);
-      res.status(500).json({ 
-        message: error.message || 'Error creating payment intent' 
-      });
-    }
-  });
-
+  // Stripe subscription routes
   app.post('/api/get-or-create-subscription', async (req, res) => {
     try {
       if (!stripe) {
@@ -1012,60 +980,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Error creating subscription:', error);
       res.status(500).json({ 
         message: error.message || 'Error creating subscription' 
-      });
-    }
-  });
-
-  app.post('/api/confirm-subscription', async (req, res) => {
-    try {
-      if (!stripe) {
-        return res.status(500).json({ 
-          message: 'Stripe is not configured. Please add the STRIPE_SECRET_KEY environment variable.' 
-        });
-      }
-
-      const { paymentIntentId } = req.body;
-      
-      if (!paymentIntentId) {
-        return res.status(400).json({ message: 'Payment intent ID is required' });
-      }
-
-      // Get the payment intent to verify it succeeded
-      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-      
-      if (paymentIntent.status !== 'succeeded') {
-        return res.status(400).json({ 
-          message: `Payment not completed. Status: ${paymentIntent.status}` 
-        });
-      }
-
-      // Find the invoice and subscription associated with this payment
-      const invoices = await stripe.invoices.list({
-        payment_intent: paymentIntentId
-      });
-
-      if (!invoices.data.length) {
-        return res.status(404).json({ message: 'Invoice not found for this payment' });
-      }
-
-      const invoice = invoices.data[0];
-      const subscriptionId = invoice.subscription as string;
-
-      if (!subscriptionId) {
-        return res.status(404).json({ message: 'Subscription not found on invoice' });
-      }
-
-      // Membership tier is now assigned exclusively by /api/stripe/webhook.
-      // We just acknowledge the payment succeeded; the webhook will reconcile state.
-      res.json({
-        success: true,
-        message: 'Subscription confirmed. Membership will update via Stripe webhook.',
-        subscriptionId,
-      });
-    } catch (error: any) {
-      console.error('Error confirming subscription:', error);
-      res.status(500).json({ 
-        message: error.message || 'Error confirming subscription' 
       });
     }
   });
@@ -1276,10 +1190,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const elevenLabsService = await import('./services/elevenlabs-service').then(m => m.default);
       if (!elevenLabsService.isConfigured) {
-        return res.status(503).json({ message: 'ElevenLabs services are not configured.' });
+        // Return 200 with an explicit "not configured" payload so the frontend can
+        // surface an honest empty state instead of a generic error toast.
+        return res.json({
+          configured: false,
+          voices: [],
+          message: 'ElevenLabs is not configured on the server.',
+        });
       }
       const voices = await elevenLabsService.listVoices();
-      return res.json({ voices });
+      return res.json({ configured: true, voices });
     } catch (err) {
       next(err);
     }

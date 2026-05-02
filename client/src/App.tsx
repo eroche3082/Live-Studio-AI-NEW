@@ -43,32 +43,12 @@ function Router() {
       <Route path="/streaming">{() => <Protected><Streaming /></Protected>}</Route>
       <Route path="/monetization">{() => <Protected><Monetization /></Protected>}</Route>
       <Route path="/settings">{() => <Protected><Settings /></Protected>}</Route>
-      <Route path="/checkout">
-        {() => {
-          const LazyCheckout = lazy(() => import("@/pages/checkout"));
-          return (
-            <Suspense fallback={<div>Loading checkout...</div>}>
-              <LazyCheckout />
-            </Suspense>
-          );
-        }}
-      </Route>
       <Route path="/subscribe">
         {() => {
           const LazySubscribe = lazy(() => import("@/pages/subscribe"));
           return (
             <Suspense fallback={<div>Loading subscribe...</div>}>
               <LazySubscribe />
-            </Suspense>
-          );
-        }}
-      </Route>
-      <Route path="/subscription-success">
-        {() => {
-          const LazySubscriptionSuccess = lazy(() => import("@/pages/subscription-success"));
-          return (
-            <Suspense fallback={<div>Loading subscription success...</div>}>
-              <LazySubscriptionSuccess />
             </Suspense>
           );
         }}

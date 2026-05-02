@@ -54,11 +54,10 @@ export default function HighlightClips({ userId, limit = 3 }: HighlightClipsProp
     }
   };
   
-  const handleSave = async (clipId: number) => {
-    // This would save the clip to user's favorites
+  const handleSave = async (_clipId: number) => {
     toast({
-      title: "Clip saved",
-      description: "Added to your saved clips"
+      title: "Coming soon",
+      description: "Saving clips to favorites is not available yet."
     });
   };
 

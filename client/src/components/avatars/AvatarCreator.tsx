@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -32,8 +32,6 @@ import {
   Loader2,
   Upload,
   UserCircle,
-  VolumeX,
-  Volume2,
 } from "lucide-react";
 
 // Schema for the form
@@ -70,9 +68,16 @@ export default function AvatarCreator({
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     editingAvatar?.imageUrl || null
   );
-  const [isTestingVoice, setIsTestingVoice] = useState(false);
 
   const isEditMode = !!editingAvatar;
+
+  // Fetch real ElevenLabs voices when the user opens the Voice & Speech tab
+  const { data: voicesData, isLoading: voicesLoading } = useQuery<{ voices?: Array<{ voice_id: string; name: string }>; configured?: boolean }>({
+    queryKey: ['/api/elevenlabs/voices'],
+    queryFn: () => apiRequest('GET', '/api/elevenlabs/voices').then(r => r.json()),
+    enabled: activeTab === 'voice',
+  });
+  const elevenLabsVoices = voicesData?.voices ?? [];
 
   // Form definition
   const form = useForm<AvatarFormValues>({
@@ -132,27 +137,47 @@ export default function AvatarCreator({
     avatarMutation.mutate(values);
   }
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      // In a real app, this would upload to a storage service
-      // For now, we'll just create a local URL for preview
-      const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
-      form.setValue("imageUrl", url);
-    }
-  };
-
-  const testVoice = () => {
-    setIsTestingVoice(true);
-    // This would call an API to test the voice
-    setTimeout(() => {
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
       toast({
-        title: "Voice Test",
-        description: "This is a sample of how your avatar's voice will sound.",
+        variant: 'destructive',
+        title: 'File too large',
+        description: 'Please choose an image under 5 MB.',
       });
-      setIsTestingVoice(false);
-    }, 1500);
+      return;
+    }
+    if (!userId) {
+      toast({ variant: 'destructive', title: 'Sign in required' });
+      return;
+    }
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch(`/api/users/${userId}/avatar`, {
+        method: 'POST',
+        body: fd,
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.message || `Upload failed (${res.status})`);
+      }
+      const data = await res.json();
+      const url: string = data?.url || data?.avatarUrl || data?.publicUrl;
+      if (!url) throw new Error('Server did not return an image URL');
+      setPreviewUrl(url);
+      form.setValue('imageUrl', url);
+      toast({ title: 'Image uploaded' });
+    } catch (err: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Could not upload image',
+        description: err?.message || 'Please try again.',
+      });
+    }
   };
 
   return (
@@ -474,60 +499,39 @@ export default function AvatarCreator({
                           <FormLabel>Voice Type</FormLabel>
                           <Select
                             onValueChange={field.onChange}
-                            defaultValue={field.value}
+                            value={field.value || ''}
+                            disabled={voicesLoading || elevenLabsVoices.length === 0}
                           >
                             <FormControl>
                               <SelectTrigger>
-                                <SelectValue placeholder="Select voice" />
+                                <SelectValue
+                                  placeholder={
+                                    voicesLoading
+                                      ? 'Loading voices...'
+                                      : elevenLabsVoices.length === 0
+                                        ? 'No voices available'
+                                        : 'Select voice'
+                                  }
+                                />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="voice1">
-                                Professional Female
-                              </SelectItem>
-                              <SelectItem value="voice2">
-                                Professional Male
-                              </SelectItem>
-                              <SelectItem value="voice3">
-                                Friendly Female
-                              </SelectItem>
-                              <SelectItem value="voice4">
-                                Friendly Male
-                              </SelectItem>
-                              <SelectItem value="voice5">
-                                Enthusiastic Host
-                              </SelectItem>
+                              {elevenLabsVoices.map((v) => (
+                                <SelectItem key={v.voice_id} value={v.voice_id}>
+                                  {v.name}
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormDescription>
-                            Select a voice for your avatar from ElevenLabs
+                            {voicesData?.configured === false
+                              ? 'ElevenLabs is not configured on the server. Add ELEVENLABS_API_KEY to enable voices.'
+                              : 'Voices are loaded from your ElevenLabs account.'}
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-
-                    <div className="flex items-center justify-between">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={testVoice}
-                        disabled={!form.watch("voiceId") || isTestingVoice}
-                      >
-                        {isTestingVoice ? (
-                          <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            Testing...
-                          </>
-                        ) : (
-                          <>
-                            <Volume2 className="h-4 w-4 mr-2" />
-                            Test Voice
-                          </>
-                        )}
-                      </Button>
-                    </div>
                   </div>
 
                   <div className="space-y-4">

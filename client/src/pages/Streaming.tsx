@@ -300,88 +300,30 @@ export default function Streaming() {
               </CardContent>
             </Card>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="bg-surface border-gray-800">
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-medium mb-4">Stream Settings</h3>
-                  
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center pb-3 border-b border-gray-800">
+            <Card className="bg-surface border-gray-800">
+              <CardContent className="p-6">
+                <h3 className="text-lg font-medium mb-4">API Connections</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Server-side API keys (ElevenLabs, D-ID, Vertex AI, Mux) are configured by
+                  the workspace administrator via environment variables.
+                </p>
+                <div className="space-y-4">
+                  {[
+                    { name: "OBS Integration", desc: "Use the RTMP endpoint shown in the Streaming tab to broadcast from OBS." },
+                    { name: "ElevenLabs Voice API", desc: "Configured server-side via ELEVENLABS_API_KEY." },
+                    { name: "D-ID Avatar API", desc: "Configured server-side via DID_API_KEY." },
+                    { name: "Zapier Automations", desc: "Coming soon." },
+                  ].map((row) => (
+                    <div key={row.name} className="flex justify-between items-center pb-3 border-b border-gray-800 last:border-b-0">
                       <div>
-                        <p className="font-medium">Auto-Captions</p>
-                        <p className="text-xs text-muted-foreground">
-                          Automatically generate captions during streams
-                        </p>
-                      </div>
-                      <div className="w-12 h-6 rounded-full app-gradient relative flex items-center px-1">
-                        <div className="w-4 h-4 rounded-full bg-white absolute right-1"></div>
+                        <p className="font-medium">{row.name}</p>
+                        <p className="text-xs text-muted-foreground">{row.desc}</p>
                       </div>
                     </div>
-                    
-                    <div className="flex justify-between items-center pb-3 border-b border-gray-800">
-                      <div>
-                        <p className="font-medium">Multi-Platform</p>
-                        <p className="text-xs text-muted-foreground">
-                          Stream to multiple platforms simultaneously
-                        </p>
-                      </div>
-                      <div className="w-12 h-6 rounded-full app-gradient relative flex items-center px-1">
-                        <div className="w-4 h-4 rounded-full bg-white absolute right-1"></div>
-                      </div>
-                    </div>
-                    
-                    <div className="flex justify-between items-center pb-3 border-b border-gray-800">
-                      <div>
-                        <p className="font-medium">Chat Integration</p>
-                        <p className="text-xs text-muted-foreground">
-                          Show chat messages on stream
-                        </p>
-                      </div>
-                      <div className="w-12 h-6 rounded-full app-gradient relative flex items-center px-1">
-                        <div className="w-4 h-4 rounded-full bg-white absolute right-1"></div>
-                      </div>
-                    </div>
-                    
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <p className="font-medium">Analytics Tracking</p>
-                        <p className="text-xs text-muted-foreground">
-                          Collect detailed viewer analytics
-                        </p>
-                      </div>
-                      <div className="w-12 h-6 rounded-full app-gradient relative flex items-center px-1">
-                        <div className="w-4 h-4 rounded-full bg-white absolute right-1"></div>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              
-              <Card className="bg-surface border-gray-800">
-                <CardContent className="p-6">
-                  <h3 className="text-lg font-medium mb-4">API Connections</h3>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Server-side API keys (ElevenLabs, D-ID, Vertex AI, Mux) are configured by
-                    the workspace administrator via environment variables.
-                  </p>
-                  <div className="space-y-4">
-                    {[
-                      { name: "OBS Integration", desc: "Use the RTMP endpoint shown in the Streaming tab to broadcast from OBS." },
-                      { name: "ElevenLabs Voice API", desc: "Configured server-side via ELEVENLABS_API_KEY." },
-                      { name: "D-ID Avatar API", desc: "Configured server-side via DID_API_KEY." },
-                      { name: "Zapier Automations", desc: "Coming soon." },
-                    ].map((row) => (
-                      <div key={row.name} className="flex justify-between items-center pb-3 border-b border-gray-800 last:border-b-0">
-                        <div>
-                          <p className="font-medium">{row.name}</p>
-                          <p className="text-xs text-muted-foreground">{row.desc}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </main>

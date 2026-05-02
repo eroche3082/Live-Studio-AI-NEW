@@ -2,15 +2,11 @@ import MainLayout from "@/components/layout/MainLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import {
   DollarSign,
   CreditCard,
   TrendingUp,
   Users,
-  Gift,
   ArrowUpRight,
   BarChart3,
   Calendar,
@@ -309,98 +305,20 @@ export default function Monetization() {
               </CardContent>
             </Card>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Revenue Sources</CardTitle>
-                  <CardDescription>
-                    Breakdown of your income streams
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex justify-between items-center">
-                        <p className="text-sm font-medium">Subscriptions</p>
-                        <p className="text-sm">65%</p>
-                      </div>
-                      <div className="w-full bg-background/50 rounded-full h-2">
-                        <div className="bg-hero h-2 rounded-full" style={{ width: "65%" }}></div>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <div className="flex justify-between items-center">
-                        <p className="text-sm font-medium">Virtual Gifts</p>
-                        <p className="text-sm">25%</p>
-                      </div>
-                      <div className="w-full bg-background/50 rounded-full h-2">
-                        <div className="bg-accent h-2 rounded-full" style={{ width: "25%" }}></div>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <div className="flex justify-between items-center">
-                        <p className="text-sm font-medium">Sponsorships</p>
-                        <p className="text-sm">10%</p>
-                      </div>
-                      <div className="w-full bg-background/50 rounded-full h-2">
-                        <div className="bg-secondary h-2 rounded-full" style={{ width: "10%" }}></div>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardHeader>
-                  <CardTitle>Growth Metrics</CardTitle>
-                  <CardDescription>
-                    Your revenue growth over time
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center p-3 bg-background/50 rounded-lg">
-                      <div>
-                        <p className="font-medium">Monthly Growth</p>
-                        <p className="text-sm text-muted-foreground">
-                          Apr 2025 vs Mar 2025
-                        </p>
-                      </div>
-                      <div className="text-green-500 font-medium flex items-center">
-                        <ArrowUpRight className="h-4 w-4 mr-1" />
-                        +12.5%
-                      </div>
-                    </div>
-                    
-                    <div className="flex justify-between items-center p-3 bg-background/50 rounded-lg">
-                      <div>
-                        <p className="font-medium">New Subscribers</p>
-                        <p className="text-sm text-muted-foreground">
-                          This month
-                        </p>
-                      </div>
-                      <div className="font-medium">
-                        24
-                      </div>
-                    </div>
-                    
-                    <div className="flex justify-between items-center p-3 bg-background/50 rounded-lg">
-                      <div>
-                        <p className="font-medium">Avg. Revenue Per User</p>
-                        <p className="text-sm text-muted-foreground">
-                          This month
-                        </p>
-                      </div>
-                      <div className="font-medium">
-                        $18.75
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>Revenue Sources & Growth Metrics</CardTitle>
+                <CardDescription>
+                  Income breakdown and historical trends
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Próximamente. Estas métricas se calcularán a partir de tus suscripciones reales en
+                  Stripe y de las propinas/donaciones (cuando se implemente Stripe Connect).
+                </p>
+              </CardContent>
+            </Card>
           </TabsContent>
           
           {/* Audience Tab */}
@@ -441,71 +359,11 @@ export default function Monetization() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="giftEnabled">Enable Virtual Gifts</Label>
-                    <div className="flex items-center">
-                      <input
-                        type="checkbox"
-                        id="giftEnabled"
-                        className="toggle toggle-primary"
-                        defaultChecked={true}
-                      />
-                      <span className="ml-2 text-sm text-muted-foreground">
-                        Allow viewers to send virtual gifts during streams
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <Separator />
-                  
-                  <div className="space-y-4">
-                    <Label>Gift Options</Label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="p-4 bg-background/50 rounded-lg text-center">
-                        <Gift className="h-10 w-10 mx-auto text-hero mb-2" />
-                        <p className="font-medium">Star</p>
-                        <p className="text-sm text-muted-foreground">$1.00</p>
-                      </div>
-                      
-                      <div className="p-4 bg-background/50 rounded-lg text-center">
-                        <Gift className="h-10 w-10 mx-auto text-secondary mb-2" />
-                        <p className="font-medium">Heart</p>
-                        <p className="text-sm text-muted-foreground">$5.00</p>
-                      </div>
-                      
-                      <div className="p-4 bg-background/50 rounded-lg text-center">
-                        <Gift className="h-10 w-10 mx-auto text-accent mb-2" />
-                        <p className="font-medium">Diamond</p>
-                        <p className="text-sm text-muted-foreground">$10.00</p>
-                      </div>
-                      
-                      <div className="p-4 bg-background/50 rounded-lg text-center">
-                        <Gift className="h-10 w-10 mx-auto text-primary mb-2" />
-                        <p className="font-medium">Crown</p>
-                        <p className="text-sm text-muted-foreground">$50.00</p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <Separator />
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="customMessage">Custom Thank You Message</Label>
-                    <Input
-                      id="customMessage"
-                      placeholder="Thank you for the gift! Your support means so much!"
-                      defaultValue=""
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      This message will be displayed when someone sends a gift
-                    </p>
-                  </div>
-                  
-                  <Button className="hero-gradient" disabled>
-                    Save Gift Settings
-                  </Button>
-                </div>
+                <p className="text-sm text-muted-foreground">
+                  Próximamente. Para habilitar regalos y donaciones se necesita Stripe Connect Express
+                  para pagar a los creadores y un catálogo de productos en Stripe. Una vez configurado,
+                  los espectadores podrán enviar regalos durante el stream.
+                </p>
               </CardContent>
             </Card>
           </TabsContent>

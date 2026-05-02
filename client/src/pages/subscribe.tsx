@@ -38,7 +38,7 @@ const SubscribeForm = () => {
       const { error } = await stripe.confirmPayment({
         elements,
         confirmParams: {
-          return_url: `${window.location.origin}/subscription-success`,
+          return_url: `${window.location.origin}/monetization?subscribed=1`,
         },
       });
 

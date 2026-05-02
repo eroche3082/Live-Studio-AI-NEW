@@ -1,13 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, useGLTF, Stage } from '@react-three/drei';
+import { OrbitControls, useGLTF } from '@react-three/drei';
 import { apiRequest } from '@/lib/queryClient';
-import { queryClient } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import Webcam from 'react-webcam';
-import * as tf from '@tensorflow/tfjs';
-import { FaceMesh } from '@mediapipe/face_mesh';
 import { Button } from '@/components/ui/button';
 import { 
   Select, 
@@ -37,8 +34,6 @@ const Model = React.lazy(() => Promise.resolve({
   }
 }));
 
-const DEFAULT_AVATAR_IMAGE = 'https://example.com/default-avatar.png';
-
 interface AvatarFormData {
   name: string;
   style: string;
@@ -54,12 +49,9 @@ export default function AvatarStudio() {
   const { user } = useCurrentUser();
   const userId = user?.id;
   const webcamRef = useRef<Webcam>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tab, setTab] = useState('create');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [model3dUrl, setModel3dUrl] = useState<string | null>(null);
-  const [isFaceDetecting, setIsFaceDetecting] = useState(false);
-  const [faceMeshInitialized, setFaceMeshInitialized] = useState(false);
   const [avatarForm, setAvatarForm] = useState<AvatarFormData>({
     name: '',
     style: 'realistic',
@@ -71,14 +63,6 @@ export default function AvatarStudio() {
   const [generatedPrompt, setGeneratedPrompt] = useState('');
   const [talkText, setTalkText] = useState('');
   const [selectedVoice, setSelectedVoice] = useState('');
-
-  // Fetch user's avatars
-  const { data: avatars, isLoading: isLoadingAvatars } = useQuery({
-    queryKey: ['/api/avatars/user', userId],
-    queryFn: () =>
-      apiRequest('GET', `/api/avatars/user/${userId}`).then((res) => res.json()),
-    enabled: !!userId,
-  });
 
   // Fetch available voices
   const { data: voicesData, isLoading: isLoadingVoices } = useQuery({
@@ -148,32 +132,6 @@ export default function AvatarStudio() {
       });
     }
   });
-
-  // Initialize face mesh
-  useEffect(() => {
-    if (tab === 'capture' && !faceMeshInitialized) {
-      // Load TensorFlow.js models
-      const loadModels = async () => {
-        try {
-          await tf.ready();
-          setFaceMeshInitialized(true);
-          toast({
-            title: 'Face detection ready',
-            description: 'You can now capture your face for avatar creation.',
-          });
-        } catch (error) {
-          console.error('Could not initialize TensorFlow:', error);
-          toast({
-            title: 'Error',
-            description: 'Could not initialize face detection.',
-            variant: 'destructive',
-          });
-        }
-      };
-      
-      loadModels();
-    }
-  }, [tab, faceMeshInitialized, toast]);
 
   // Handle text generation
   const handleGeneratePrompt = () => {
@@ -393,10 +351,6 @@ export default function AvatarStudio() {
                     screenshotFormat="image/png"
                     videoConstraints={{ width: 480, height: 480, facingMode: "user" }}
                     className="rounded-lg border border-gray-300 w-full"
-                  />
-                  <canvas 
-                    ref={canvasRef} 
-                    className="absolute top-0 left-0 w-full h-full pointer-events-none"
                   />
                 </div>
                 
