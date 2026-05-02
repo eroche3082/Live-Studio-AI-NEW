@@ -2,7 +2,7 @@ import { log } from '../vite';
 import { Voice, VoiceClone, VoiceSettings } from 'elevenlabs';
 
 // En una implementación real, estas credenciales estarían en variables de entorno
-const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY || '';
+const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_LABS_API_KEY || '';
 
 // Verificar si tenemos credenciales
 const hasElevenLabsCredentials = !!ELEVENLABS_API_KEY;

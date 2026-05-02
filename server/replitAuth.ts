@@ -21,13 +21,21 @@ declare module "express-session" {
   }
 }
 
-export function getSession() {
-  const PgSession = connectPgSimple(session);
+async function buildSessionStore() {
+  try {
+    await pool.query("SELECT 1");
+    const PgSession = connectPgSimple(session);
+    return new PgSession({ pool, createTableIfMissing: true });
+  } catch {
+    console.warn("[session] DB unavailable, using in-memory session store (sessions will reset on restart)");
+    return undefined; // express-session defaults to MemoryStore
+  }
+}
+
+export async function getSession() {
+  const store = await buildSessionStore();
   return session({
-    store: new PgSession({
-      pool,
-      createTableIfMissing: true,
-    }),
+    ...(store ? { store } : {}),
     secret: process.env.SESSION_SECRET || "live-studio-ai-secret-change-me",
     resave: false,
     saveUninitialized: false,
@@ -63,7 +71,7 @@ async function getOidcConfig(): Promise<client.Configuration | null> {
 }
 
 export async function setupAuth(app: Express) {
-  app.use(getSession());
+  app.use(await getSession());
 
   app.get("/api/auth/login", async (req: Request, res: Response) => {
     try {

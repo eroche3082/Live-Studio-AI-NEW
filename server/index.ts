@@ -3,11 +3,9 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { setupAuth, getSession } from "./replitAuth";
 import { runMigrations } from "./db";
+import { initStorageAsync } from "./storage";
 
 const app = express();
-
-// Session must come before routes
-app.use(getSession());
 
 // Stripe webhooks need the raw body for signature verification, so skip JSON parsing for that route.
 app.use((req, res, next) => {
@@ -47,8 +45,11 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Run DB migrations
+  // Run DB migrations (non-fatal if DB is unavailable)
   await runMigrations();
+
+  // Initialize storage (falls back to MemStorage if DB is down)
+  await initStorageAsync();
 
   // Set up Replit Auth routes (login, callback, logout, user)
   await setupAuth(app);

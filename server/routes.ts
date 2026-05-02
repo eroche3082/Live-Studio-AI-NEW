@@ -66,7 +66,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       replitAuth: !!process.env.REPL_ID,
       googleCloud: !!(process.env.GOOGLE_CREDENTIALS_JSON || process.env.GOOGLE_APPLICATION_CREDENTIALS),
       mux: !!(process.env.MUX_TOKEN_ID && process.env.MUX_TOKEN_SECRET),
-      elevenlabs: !!process.env.ELEVENLABS_API_KEY,
+      elevenlabs: !!(process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_LABS_API_KEY),
       did: !!process.env.DID_API_KEY,
     };
     res.json({ status: 'ok', uptime: process.uptime(), services });

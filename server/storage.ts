@@ -372,6 +372,29 @@ export class MemStorage implements IStorage {
   }
 }
 
-// Switch to DatabaseStorage for production
 import { DatabaseStorage } from "./database-storage";
-export const storage = new DatabaseStorage();
+import { pool } from "./db";
+
+async function initStorage(): Promise<IStorage> {
+  try {
+    await pool.query("SELECT 1");
+    console.log("[storage] Using DatabaseStorage (PostgreSQL connected)");
+    return new DatabaseStorage();
+  } catch (e: any) {
+    console.warn("[storage] Database unavailable, falling back to MemStorage:", e?.message || e);
+    return new MemStorage();
+  }
+}
+
+// Will be initialized to either DatabaseStorage or MemStorage depending on DB availability.
+// Call initStorageAsync() in server startup before any requests are handled.
+let _storage: IStorage = new MemStorage();
+export const storage: IStorage = new Proxy({} as IStorage, {
+  get(_target, prop) {
+    return (_storage as any)[prop];
+  }
+});
+
+export async function initStorageAsync() {
+  _storage = await initStorage();
+}
