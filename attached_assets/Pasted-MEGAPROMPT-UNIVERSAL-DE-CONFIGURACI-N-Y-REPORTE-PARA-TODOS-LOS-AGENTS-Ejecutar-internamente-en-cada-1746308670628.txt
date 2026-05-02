@@ -1,0 +1,70 @@
+MEGAPROMPT UNIVERSAL DE CONFIGURACIÓN Y REPORTE PARA TODOS LOS AGENTS
+(Ejecutar internamente en cada agente al iniciar fase de verificación y setup)
+
+python
+Copiar
+Editar
+# MEGAPROMPT UNIVERSAL - SETUP Y VERIFICACIÓN COMPLETA DE AGENTES
+
+"""
+🔧 FASE: CONFIGURACIÓN UNIVERSAL
+Todos los agentes deben seguir los siguientes pasos en orden:
+
+✅ 1. Confirmar que están corriendo bajo el proyecto: erudite-creek-431302-q3
+✅ 2. Usar la región: global
+✅ 3. Verificar que los siguientes Service Accounts estén disponibles y habilitados:
+    - vertex-ai-automl-service-accou@erudite-creek-431302-q3.iam.gserviceaccount.com
+    - natural-language-api-service-a@erudite-creek-431302-q3.iam.gserviceaccount.com
+    - dalisto-ai-tts-key@erudite-creek-431302-q3.iam.gserviceaccount.com
+    - speech-to-text-stt-key-all-app@erudite-creek-431302-q3.iam.gserviceaccount.com
+    - google-cloud-translate-key@erudite-creek-431302-q3.iam.gserviceaccount.com
+
+✅ 4. Asegurarse que estos roles estén asignados a TODOS los Service Accounts:
+    - roles/aiplatform.user
+    - roles/aiplatform.admin
+    - roles/storage.objectViewer
+
+🧠 5. Confirmar que el modelo activo es: gemini-2.5-pro-preview-03-25
+    - Verificar en el archivo de configuración o entorno que el modelo apunta a:
+      `model = "gemini-2.5-pro-preview-03-25"`
+
+📦 6. Confirmar que el agente NO está usando:
+    - Demo data
+    - Mock users
+    - Sample placeholders
+
+⚙️ 7. Confirmar que las siguientes capacidades están funcionales:
+    [ ] Conexión a Vertex AI
+    [ ] Lectura y escritura desde Firebase / PostgreSQL
+    [ ] Escaneo y generación de QR codes
+    [ ] Voz (TTS/STT)
+    [ ] Traducción automática
+    [ ] Upload de imágenes y documentos
+    [ ] Uso de datos reales
+
+📝 8. Al finalizar el setup, cada agente debe enviar en el chat el siguiente REPORTE:
+
+---
+
+✅ AGENT STATUS REPORT – [NOMBRE DEL AGENT]
+
+🧠 Conectado al Proyecto: erudite-creek-431302-q3
+📍 Región: global
+🤖 Modelo activo: gemini-2.5-pro-preview-03-25
+🔐 Service Accounts verificados:
+    - Vertex AI ✓
+    - NLP ✓
+    - TTS ✓
+    - STT ✓
+    - Translate ✓
+🔑 Roles verificados: aiplatform.user, aiplatform.admin, storage.objectViewer
+🧪 Datos demo: NO DETECTADOS
+🎯 Funcionalidades operativas: Vertex, QR, Voz, Traducción, DB, Imagen ✓
+📤 Listo para Fase 2: ✅
+
+---
+
+Los agentes deben usar `print(...)` o `send_chat(...)` para mostrar el resultado completo en el sistema o en el Chat global.
+"""
+
+# Aquí puedes integrar este prompt directamente en los sistemas que inicializan agentes (por ejemplo, `/scripts/boot.py` o `agent.tsx`)

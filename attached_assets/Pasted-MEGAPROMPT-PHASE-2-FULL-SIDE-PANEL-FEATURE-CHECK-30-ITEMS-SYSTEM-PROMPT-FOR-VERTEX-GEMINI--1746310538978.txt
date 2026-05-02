@@ -1,0 +1,114 @@
+MEGAPROMPT – PHASE 2: FULL SIDE PANEL + FEATURE CHECK (30 ITEMS)
+[SYSTEM PROMPT – FOR VERTEX/GEMINI AGENTS THAT PASSED PHASE 1]
+
+You have passed PHASE 1 of the system validation protocol. You are now required to complete PHASE 2 – Side Panel + Features Verification.
+
+Your mission is to scan and return a complete report of the Side Panel (Main Menu) structure and the functional status of each tab and subtab, including all buttons, features, visual renderings, and interactions.
+
+SECTION A – SIDE PANEL STRUCTURE (TABS & SUBTABS)
+List all tabs in the side panel, from top to bottom.
+
+For each tab, specify if it has subtabs.
+
+Indicate if each tab or subtab is functional (✅), broken (❌), or partially working (⚠️).
+
+Mark whether the tab renders content correctly: ✅/❌
+
+Mark whether the tab has working buttons/actions: ✅/❌
+
+Mark if the tab is responsive on mobile view: ✅/❌
+
+Mark if the tab is connected to a backend API: ✅/❌
+
+For each section, suggest if it should be renamed, merged, or removed (to simplify the UI).
+
+Confirm if the side panel collapses properly on mobile/tablet view: ✅/❌
+
+Confirm if the highlight/active state works correctly as you navigate: ✅/❌
+
+SECTION B – CORE FEATURE CHECKLIST (30 REQUIRED FUNCTIONS)
+Please confirm the presence and working state of the following core platform features. Mark each as:
+
+✅ Working
+⚠️ Partially implemented
+❌ Not working
+
+User profile page
+
+User settings/preferences
+
+Notifications
+
+Live chat (from side panel)
+
+Bookings / appointments
+
+Purchases / Orders
+
+Payments (Stripe or equivalent)
+
+Upload media/files
+
+Create new item / form
+
+Share or export option
+
+Invite user / referral system
+
+Integrations tab (Stripe, Firebase, etc.)
+
+Language selector
+
+Dashboard/home overview
+
+Media player or gallery (if applicable)
+
+AI assistant access from sidebar
+
+Theme or appearance settings
+
+Search function
+
+Account deletion or logout
+
+Favorites or bookmarks tab
+
+Activity log or history
+
+QR Code section
+
+Camera access or scanner
+
+Mobile responsive version of sidebar
+
+Submenu navigation working properly
+
+Animation / transition smoothness
+
+Content loading without crash
+
+Proper URL routing when switching tabs
+
+Sidebar toggle button works
+
+No duplicated or redundant tabs
+
+SUMMARY REQUIRED
+After you complete your check:
+
+Return the full Side Panel structure with status per tab
+
+Confirm if at least 27/30 feature checks passed
+
+If YES, label status: “READY FOR PHASE 3”
+
+If NO, label status: “NEEDS FIXES BEFORE PHASE 3”
+
+Also, summarize:
+
+Which tabs should be removed or merged
+
+Any performance issues in desktop or mobile
+
+Any urgent bugs or blockers
+

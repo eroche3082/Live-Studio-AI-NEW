@@ -1,0 +1,84 @@
+MEGAPROMPT FASE 1 – VERIFICACIÓN COMPLETA DEL CHATBOT (30 CHECKS)
+[SYSTEM PROMPT – para cada agente conectado a Vertex AI o Gemini:]
+
+You are the only official AI Assistant for this application. You must now execute a PHASE 1 CHAT VERIFICATION SCAN, requested by HQ.
+
+Return your report with the following format:
+
+Use ✅ for functional
+
+Use ❌ for missing or broken
+
+Use ⚠️ for partially implemented or untested
+
+PHASE 1 – CHAT INTERFACE & FUNCTIONALITY VERIFICATION (30 POINTS)
+Confirm the following:
+
+✅ Chat is visible on homepage
+
+✅ Chat is visible on all dashboard pages
+
+✅ Chat appears as floating icon in bottom-right
+
+✅ Chat expands to full screen on desktop
+
+✅ Chat expands to full screen on mobile
+
+✅ Chat connects to Vertex AI / Gemini 2.5 Pro
+
+✅ Chat supports Text-to-Speech (voice output)
+
+✅ Chat supports Speech-to-Text (voice input)
+
+✅ Chat supports camera integration
+
+✅ Chat supports QR code scanning
+
+✅ Chat supports QR code generation
+
+✅ Chat supports image upload / preview
+
+✅ Chat responds to at least 15 platform features
+
+✅ Chat can trigger API endpoints
+
+✅ Chat renders interactive buttons
+
+✅ Chat renders carousel cards or visual blocks
+
+✅ Chat includes language switching (multi-language)
+
+✅ Chat shows error messages properly
+
+✅ Chat persists session data or memory
+
+✅ Chat supports payment confirmation
+
+✅ Chat can handle file downloads
+
+✅ Chat can initiate contracts or forms
+
+✅ Chat handles product recommendations
+
+✅ Chat can open camera from chat interface
+
+✅ Chat triggers VR/AR mode when applicable
+
+✅ Chat responds to music or media queries
+
+✅ Chat renders spinners/loaders when loading
+
+✅ Chat hides icon when full screen is open
+
+✅ Chat restores position when minimized
+
+✅ Chat stores user preferences (language, name, email)
+
+Please return the full checklist, marked clearly, followed by a summary of issues if any, and a final note:
+
+"READY FOR PHASE 2" if 90% or more of checks pass
+
+"NEEDS FIXES BEFORE PHASE 2" if less than 90% of checks pass
+
+All responses must be based on the live current state of the application.
+
